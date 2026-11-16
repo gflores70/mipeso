@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Peso">
+<title>Mi Peso</title>
+<meta name="description" content="Control diario de alimentación, ejercicio y medidas del régimen de 26 semanas.">
+<meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1512" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230F1A17'/%3E%3Cpath d='M36 126 L72 96 L100 112 L146 58' stroke='%232E9C83' stroke-width='13' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Mi Peso — instrumento diario de un régimen de 26 semanas.
+   Layout: una columna de 560px, barra de pestañas fija abajo, cifra grande arriba de cada vista. */
+:root{
+  color-scheme: light;
+  --paper:#F6F5F1;
+  --surface:#FFFFFF;
+  --sunken:#EEEDE8;
+  --ink:#19211F;
+  --muted:#5F6D68;
+  --line:#DCDED7;
+  --accent:#176A58;
+  --accent-soft:#E0EFE9;
+  --on-accent:#FFFFFF;
+  --warn:#A96A1E;
+  --crit:#B0382F;
+  --display:'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --body:'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --paper:#0F1512; --surface:#18201D; --sunken:#131A17; --ink:#E7EDEA;
+    --muted:#92A29C; --line:#2A3531; --accent:#4FB79B; --accent-soft:#1B312B;
+    --on-accent:#06120E; --warn:#D69A4A; --crit:#DE7268;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --paper:#0F1512; --surface:#18201D; --sunken:#131A17; --ink:#E7EDEA;
+  --muted:#92A29C; --line:#2A3531; --accent:#4FB79B; --accent-soft:#1B312B;
+  --on-accent:#06120E; --warn:#D69A4A; --crit:#DE7268;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-size:16px; line-height:1.45;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top);
+}
+h1,h2,h3,.num{font-family:var(--display); text-wrap:balance}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{
+  font-family:inherit; font-size:16px; color:var(--ink); width:100%;
+  background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:10px 11px;
+}
+input::placeholder{color:var(--muted);opacity:.75}
+
+.wrap{max-width:560px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0 10px}
+.top h1{font-size:17px;margin:0;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:11px}
+.card.flat{background:var(--sunken);border-color:transparent}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.hd h2{font-size:14px;margin:0;font-weight:600;color:var(--muted);letter-spacing:.01em}
+
+.num{font-size:58px;line-height:.92;font-weight:700;letter-spacing:-.035em}
+.num.sm{font-size:30px;letter-spacing:-.02em}
+.unit{color:var(--muted);font-size:13.5px}
+
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--sunken);margin:14px 0 9px}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+
+.btn{background:var(--accent);color:var(--on-accent);border-radius:10px;padding:12px 15px;font-weight:600;font-size:15px;display:inline-block;text-align:center}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn.sm{padding:7px 11px;font-size:13.5px;border-radius:8px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+
+.pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.pills::-webkit-scrollbar{display:none}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:13.5px;white-space:nowrap}
+.pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+
+.row{display:flex;gap:9px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lbl{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.field{margin-bottom:11px}
+
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item .name{min-width:0;flex:1}
+.item .name b{font-weight:600;font-size:14.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .name span{font-size:12.5px;color:var(--muted)}
+
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter:blur(14px); border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabs button{flex:1;padding:9px 2px 11px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+.tabs svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,16,14,.55);display:flex;align-items:flex-end}
+.sheet-in{background:var(--paper);width:100%;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(22px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.sheet-hd b{font-family:var(--display);font-size:17px;font-weight:600}
+
+.chk{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.chk:last-child{border-bottom:none}
+.box{flex:none;width:21px;height:21px;border:1.6px solid var(--line);border-radius:6px;margin-top:1px;display:grid;place-items:center}
+.chk[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
+.chk[aria-pressed="true"] .box::after{content:"";width:5px;height:9px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk[aria-pressed="true"] .ex b{text-decoration:line-through;color:var(--muted)}
+.ex{min-width:0}
+.ex b{font-weight:600;font-size:14.5px;display:block}
+.ex span{font-size:12.5px;color:var(--muted)}
+
+.week{display:flex;gap:5px}
+.week div{flex:1;text-align:center;font-size:10.5px;color:var(--muted)}
+.week i{display:block;height:26px;border-radius:7px;background:var(--sunken);margin-bottom:3px;border:1px solid transparent}
+.week i.done{background:var(--accent);border-color:var(--accent)}
+.week i.rest{background:transparent;border:1px dashed var(--line)}
+.week i.today{border-color:var(--ink)}
+
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.tag.crit{background:color-mix(in srgb,var(--crit) 16%,transparent);color:var(--crit)}
+
+.aviso{background:color-mix(in srgb,var(--crit) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--crit) 35%,transparent);
+  border-radius:13px;padding:13px 14px;margin:14px 0 2px;display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.aviso b{font-size:14.5px;color:var(--crit)}
+.aviso span{font-size:12.5px;color:var(--muted);line-height:1.5}
+.aviso .btn{background:var(--crit);color:#fff}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.note.crit{color:var(--crit)}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 10px;line-height:1.6}
+svg.chart{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion: no-preference){
+  .bar span{transition:width .3s ease}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+
+/* ---------------- almacenamiento ---------------- */
+var KEY = "mipeso_v2";
+var DB = {};
+var LS_VACIO = false;
+
+/* Copia redundante en IndexedDB: si el navegador vacía uno de los dos
+   almacenes, el otro suele sobrevivir y la app se restaura sola al abrir. */
+function idb(cb){
+  try {
+    var r = indexedDB.open("mipeso", 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+    r.onsuccess = function(){ cb(r.result); };
+    r.onerror = function(){};
+  } catch(e){}
+}
+function idbSet(txt){
+  idb(function(d){
+    try { d.transaction("kv","readwrite").objectStore("kv").put(txt, "db"); } catch(e){}
+  });
+}
+function idbGet(cb){
+  var listo = false;
+  setTimeout(function(){ if(!listo){ listo = true; cb(null); } }, 2500);
+  idb(function(d){
+    try {
+      var g = d.transaction("kv","readonly").objectStore("kv").get("db");
+      g.onsuccess = function(){ if(!listo){ listo = true; cb(g.result || null); } };
+      g.onerror = function(){ if(!listo){ listo = true; cb(null); } };
+    } catch(e){ if(!listo){ listo = true; cb(null); } }
+  });
+}
+
+function load(){
+  var crudo = null;
+  try { crudo = localStorage.getItem(KEY); } catch(e){}
+  LS_VACIO = !crudo;
+  try { DB = JSON.parse(crudo) || {}; } catch(e){ DB = {}; }
+  normalizar();
+}
+
+/* Completa lo que falte sin tocar lo que ya hay. Se usa al abrir y al restaurar:
+   nunca vuelve a leer del navegador, que era lo que borraba el respaldo recién puesto. */
+function normalizar(){
+  if(!DB.perfil) DB.perfil = {
+    sexo:"H", edad:56, estatura:185, pesoInicial:97.5, pesoMeta:82,
+    inicio:"2026-11-14", tdee:2640, metaKcal:2050, metaProt:155, pasosMeta:10000
+  };
+  DB.comidas = DB.comidas || {};
+  DB.medidas = DB.medidas || [];
+  DB.presion = DB.presion || [];
+  DB.salud   = DB.salud   || {};
+  DB.rutina  = DB.rutina  || {};
+  DB.modo    = DB.modo    || "normal";
+}
+function save(){
+  var txt;
+  try { txt = JSON.stringify(DB); } catch(e){ return; }
+  try { localStorage.setItem(KEY, txt); } catch(e){}
+  idbSet(txt);
+}
+
+/* ---------------- respaldo ---------------- */
+function hayDatos(){
+  return (DB.medidas && DB.medidas.length) || (DB.presion && DB.presion.length) ||
+         Object.keys(DB.comidas || {}).length || Object.keys(DB.rutina || {}).length;
+}
+function diasSinRespaldo(){
+  if(!DB.ultimoRespaldo) return hayDatos() ? 999 : null;
+  return Math.round((new Date(hoy()+"T12:00:00") - new Date(DB.ultimoRespaldo+"T12:00:00")) / 864e5);
+}
+function descargarRespaldo(){
+  var txt = JSON.stringify(DB);
+  try {
+    var blob = new Blob([txt], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "mipeso-" + hoy() + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 2000);
+    DB.ultimoRespaldo = hoy(); save();
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ---------------- fechas ---------------- */
+function hoy(){ var d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+function mas(f,n){ var d=new Date(f+"T12:00:00"); d.setDate(d.getDate()+n); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+function dow(f){ return new Date(f+"T12:00:00").getDay(); }
+function corto(f){ var p=f.split("-"); return p[2]+"/"+p[1]; }
+function largo(f){
+  if(f===hoy()) return "Hoy";
+  if(f===mas(hoy(),-1)) return "Ayer";
+  return new Date(f+"T12:00:00").toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function n1(x){ return Math.round(x*10)/10; }
+
+/* ---------------- catálogo ---------------- */
+/* [nombre, porción, kcal, proteína g] — armado sobre lo que Memo come de verdad */
+var CAT = [
+["Huevo cocido","1 pza",72,6],["Huevos revueltos","2 pzas",180,13],["Huevo estrellado","1 pza",95,6],
+["Clara de huevo","1 pza",17,3.6],["Omelette de claras y espinaca","3 claras",90,12],
+["Pan de caja integral","1 rebanada",80,4],["Pan de caja blanco","1 rebanada",78,2.5],["Bolillo","1 pza",180,6],
+["Tortilla de maíz","1 pza",65,1.5],["Tortilla de harina","1 pza",140,4],
+["Aguacate","1/2 pza",160,2],["Espinacas crudas","1 manojo",12,1.5],["Espinacas salteadas","1 taza",45,3],
+["Café negro","1 taza",3,0],["Café con leche light","1 taza",65,5],["Café con leche entera","1 taza",110,6],
+["Avena cocida","1 taza",160,6],["Hot cakes","2 pzas",350,8],["Cereal con leche","1 tazón",250,8],
+["Yogur griego natural","170 g",100,17],["Yogur bebible","1 pza",150,6],["Requesón","1/2 taza",110,14],
+["Leche light deslactosada","1 taza",90,9],["Leche entera","1 taza",150,8],
+["Queso panela","60 g",120,10],["Queso Oaxaca","40 g",140,10],["Queso fresco","40 g",100,7],
+["Pechuga de pollo asada","150 g",250,46],["Pechuga de pollo asada","200 g",330,61],
+["Milanesa de pollo","1 pza",330,28],["Pollo rostizado, pierna y muslo","1 pza",280,30],
+["Bistec de res asado","150 g",310,42],["Arrachera","150 g",330,40],["Carne molida","150 g",330,32],
+["Chuleta de cerdo","150 g",350,38],["Chicharrón","50 g",270,30],
+["Pescado a la plancha","150 g",210,38],["Salmón","150 g",310,38],["Camarones","150 g",150,29],["Atún en agua","1 lata",110,25],
+["Frijoles de la olla","1 taza",225,15],["Frijoles refritos","1/2 taza",180,6],
+["Arroz blanco","1 taza",205,4],["Arroz rojo","1 taza",240,4.5],["Lentejas","1 taza",230,18],
+["Ensalada verde","1 plato",60,2],["Ensalada con pollo","1 plato",380,40],["Nopales asados","1 taza",25,2],
+["Brócoli al vapor","1 taza",55,4],["Calabacitas","1 taza",35,2],["Verduras salteadas","1 taza",90,3],
+["Sopa de verduras","1 plato",110,4],["Caldo de pollo","1 plato",180,18],["Sopa de pasta","1 plato",220,6],
+["Crema de verduras","1 plato",200,5],["Consomé","1 taza",40,3],
+["Taco de bistec","1 taco",185,12],["Taco al pastor","1 taco",175,10],["Taco de pollo asado","1 taco",150,12],
+["Taco de carnitas","1 taco",210,11],["Taco de suadero","1 taco",195,11],
+["Quesadilla de queso","1 pza",300,13],["Quesadilla con pollo","1 pza",350,24],
+["Chilaquiles rojos","1 plato",480,15],["Chilaquiles con pollo y huevo","1 plato",760,42],
+["Enchiladas","3 pzas",520,20],["Tamal","1 pza",290,7],["Pozole","1 plato",350,25],["Menudo","1 plato",320,26],
+["Mole con pollo","1 plato",520,32],["Milanesa con papas","1 plato",650,35],
+["Hamburguesa","1 pza",600,30],["Hamburguesa con papas","1 orden",980,36],
+["Torta de jamón","1 pza",540,24],["Sándwich integral de pavo","1 pza",320,22],
+["Pizza","1 rebanada",280,12],["Espagueti","1 taza",290,10],["Sushi, rollo","8 pzas",350,12],
+["Papas a la francesa","1 orden",365,4],["Totopos con guacamole","1 orden",420,7],
+["Manzana","1 pza",95,0.5],["Plátano","1 pza",105,1],["Naranja","1 pza",70,1],["Papaya","1 taza",60,1],
+["Sandía","1 taza",45,1],["Fresas","1 taza",50,1],["Mango","1 pza",150,1.5],["Uvas","1 taza",105,1],
+["Pera","1 pza",100,0.6],["Jícama con limón","1 taza",50,1],
+["Almendras","30 g",170,6],["Cacahuates","30 g",165,7],["Nueces","30 g",195,4.5],["Pistaches","30 g",160,6],
+["Galletas saladas","6 pzas",120,2],["Galletas dulces","4 pzas",200,3],["Pan dulce","1 pza",330,5],
+["Dulce pequeño","1 pza",60,0],["Barra de granola","1 pza",190,3],["Palomitas naturales","2 tazas",90,2],
+["Barra de proteína","1 pza",210,20],["Licuado de proteína","1 vaso",180,25],["Licuado de proteína con fruta","1 vaso",280,27],
+["Helado","1 bola",170,3],["Pastel","1 rebanada",380,4],["Gelatina light","1 pza",15,1],["Flan","1 porción",250,6],
+["Agua natural","1 vaso",0,0],["Agua de sabor","1 vaso",110,0],["Refresco","600 ml",250,0],["Refresco light","600 ml",2,0],
+["Jugo de naranja","1/2 litro",220,3],["Jugo de naranja","1 vaso",110,2],
+["Cerveza","355 ml",150,1.5],["Copa de vino","1 copa",125,0],["Tequila o mezcal","1 caballito",100,0],
+["Aceite de oliva","1 cda",120,0],["Mantequilla","1 cda",100,0],["Crema","1 cda",50,0.5],["Mayonesa","1 cda",95,0],
+["Salsa verde o roja","2 cdas",15,0.5],["Guacamole","2 cdas",60,1]
+];
+
+var COMIDAS = ["Desayuno","Comida","Cena","Colación"];
+var COLOR = {Desayuno:"var(--accent)",Comida:"#2E8C74",Cena:"#5BA893",Colación:"var(--warn)"};
+
+/* modo rápido: estimación "realista" por tipo de comida */
+var RAPIDO = {
+  Desayuno:{Ligera:[330,22],Normal:[550,32],Abundante:[800,42],"Me pasé":[1100,48]},
+  Comida:  {Ligera:[450,35],Normal:[700,45],Abundante:[1000,55],"Me pasé":[1400,62]},
+  Cena:    {Ligera:[250,22],Normal:[400,30],Abundante:[650,38],"Me pasé":[900,44]},
+  "Colación":{Ligera:[110,4],Normal:[220,8],Abundante:[400,12],"Me pasé":[600,15]}
+};
+
+/* ---------------- rutina Fase 0 ---------------- */
+var CAL = {n:"Calentamiento", d:"5 min de marcha en el lugar, círculos de hombro y cadera"};
+var RUTINA = {
+  1:{t:"Fuerza A · empuje y core", min:45, tipo:"fuerza", ej:[
+    CAL,
+    {n:"Lagartijas", d:"3 × 10–12 · pies en una silla si salen fáciles"},
+    {n:"Press de pecho con liga", d:"3 × 12 · liga por detrás de la espalda"},
+    {n:"Lagartija en pica", d:"3 × 8 · pies elevados, cadera arriba"},
+    {n:"Press de hombro con liga", d:"3 × 12 · de pie, pisando la liga"},
+    {n:"Fondos en silla", d:"3 × 10 · para si molesta el hombro"},
+    {n:"Plancha", d:"3 × 30–45 s"},
+    {n:"Dead bug", d:"3 × 10 por lado"}
+  ]},
+  3:{t:"Fuerza B · jalón, cadera y glúteo", min:45, tipo:"fuerza", ej:[
+    CAL,
+    {n:"Jalón alto con liga", d:"3 × 12 · liga anclada en lo alto de una puerta"},
+    {n:"Remo sentado con liga", d:"3 × 12 · piernas extendidas, liga en los pies"},
+    {n:"Peso muerto rumano con mochila", d:"3 × 12 · rodilla casi recta, bisagra de cadera"},
+    {n:"Puente de glúteo", d:"3 × 15 · mochila sobre la cadera"},
+    {n:"Abducción con liga", d:"3 × 20 por lado · el que protege la rótula"},
+    {n:"Extensión terminal de rodilla", d:"3 × 15 por pierna · últimos 30 grados"},
+    {n:"Plancha lateral", d:"3 × 25 s por lado"}
+  ]},
+  5:{t:"Fuerza C · circuito de cuerpo completo", min:40, tipo:"fuerza", ej:[
+    CAL,
+    {n:"Lagartijas", d:"10 repeticiones"},
+    {n:"Remo sentado con liga", d:"12 repeticiones"},
+    {n:"Peso muerto rumano con mochila", d:"12 repeticiones"},
+    {n:"Press de hombro con liga", d:"12 repeticiones"},
+    {n:"Puente de glúteo", d:"15 repeticiones"},
+    {n:"Plancha", d:"30 segundos"},
+    {n:"Vuelta completa", d:"3 vueltas, 90 s de descanso entre cada una"}
+  ]},
+  2:{t:"Caminata rápida y movilidad", min:55, tipo:"cardio", ej:[
+    {n:"Caminata rápida", d:"45 min en zona 2 · 101–118 ppm, puedes hablar en frases completas"},
+    {n:"Movilidad", d:"10 min · cadera, tobillo y columna torácica"}
+  ]},
+  4:{t:"Caminata por intervalos", min:40, tipo:"cardio", ej:[
+    {n:"Calentamiento", d:"5 min a paso cómodo"},
+    {n:"9 bloques", d:"3 min rápido (ya no hablas en frases) + 2 min suave"},
+    {n:"Enfriamiento", d:"5 min a paso cómodo"}
+  ]},
+  6:{t:"Caminata larga", min:70, tipo:"cardio", ej:[
+    {n:"Caminata continua", d:"60–75 min en terreno plano, ritmo cómodo"}
+  ]},
+  0:{t:"Descanso", min:0, tipo:"descanso", ej:[
+    {n:"Día de descanso", d:"El músculo se construye hoy. Camina ligero si te nace, nada más"}
+  ]}
+};
+
+/* ---------------- cálculos ---------------- */
+function metas(){ return DB.perfil; }
+function listaDia(f){ return DB.comidas[f] || []; }
+function totales(f){
+  var l = listaDia(f), k=0, p=0;
+  for(var i=0;i<l.length;i++){ k+=l[i].kcal; p+=(l[i].prot||0); }
+  return {kcal:Math.round(k), prot:Math.round(p)};
+}
+function activasAcreditadas(f){
+  var s = DB.salud[f]; if(!s || !s.activas) return 0;
+  return Math.round(s.activas*0.5);
+}
+function pesos(){
+  return DB.medidas.filter(function(m){ return m.kg; })
+    .slice().sort(function(a,b){ return a.fecha<b.fecha?-1:1; });
+}
+function promedio(desde, hasta){
+  var r = pesos().filter(function(m){ return m.fecha>=desde && m.fecha<=hasta; });
+  if(!r.length) return null;
+  var s=0; for(var i=0;i<r.length;i++) s+=r[i].kg;
+  return {kg:s/r.length, n:r.length};
+}
+function veredicto(){
+  var a = promedio(mas(hoy(),-6), hoy());
+  var b = promedio(mas(hoy(),-13), mas(hoy(),-7));
+  if(!a) return {txt:"Registra tu peso para empezar la tendencia.", tono:""};
+  if(!b) return {txt:"Falta una semana más de registro para comparar.", tono:"", act:a};
+  var d = a.kg - b.kg;
+  var o;
+  if(d <= -0.9) o = {txt:"Vas muy rápido. Sube 150 kcal al día para no perder músculo.", tono:"warn"};
+  else if(d <= -0.4) o = {txt:"Vas exactamente en ritmo. No cambies nada.", tono:"ok"};
+  else if(d <= -0.1) o = {txt:"Avanzas lento. Revisa la precisión del registro antes de tocar nada.", tono:""};
+  else o = {txt:"Sin cambio esta semana. Una semana no es tendencia; tres sí.", tono:""};
+  o.delta = d; o.act = a; o.prev = b;
+  return o;
+}
+/* Clasificación ACC/AHA, informativa */
+function clasePA(s,d){
+  if(s>=180 || d>=120) return {t:"Crisis hipertensiva", c:"crit", urgente:true};
+  if(s>=140 || d>=90)  return {t:"Hipertensión etapa 2", c:"crit"};
+  if(s>=130 || d>=80)  return {t:"Hipertensión etapa 1", c:"warn"};
+  if(s>=120)           return {t:"Presión elevada", c:"warn"};
+  return {t:"Normal", c:"ok"};
+}
+
+/* ---------------- gráfica ---------------- */
+function linea(datos, opts){
+  opts = opts || {};
+  if(datos.length < 2) return '<p class="empty">Con dos registros aparece la tendencia.</p>';
+  var W=560,H=180,P=28,PB=34;
+  var vals = datos.map(function(d){ return d.v; });
+  if(opts.meta != null) vals = vals.concat([opts.meta]);
+  var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals);
+  if(max-min < 1){ min-=1; max+=1; }
+  var pad=(max-min)*0.15; min-=pad; max+=pad;
+  var x=function(i){ return P + i*(W-2*P)/(datos.length-1); };
+  var y=function(v){ return H-PB - ((v-min)/(max-min))*(H-P-PB); };
+  var d="", a="";
+  for(var i=0;i<datos.length;i++){
+    d += (i?"L":"M") + x(i).toFixed(1) + "," + y(datos[i].v).toFixed(1);
+  }
+  a = d + "L"+x(datos.length-1).toFixed(1)+","+(H-PB)+"L"+x(0).toFixed(1)+","+(H-PB)+"Z";
+  var col = opts.color || "var(--accent)";
+  var s = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Tendencia">';
+  s += '<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">'+
+       '<stop offset="0%" stop-color="'+col+'" stop-opacity=".18"/>'+
+       '<stop offset="100%" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>';
+  if(opts.meta != null){
+    s += '<line x1="'+P+'" x2="'+(W-P)+'" y1="'+y(opts.meta).toFixed(1)+'" y2="'+y(opts.meta).toFixed(1)+
+         '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 5"/>'+
+         '<text x="'+(W-P)+'" y="'+(y(opts.meta)-7).toFixed(1)+'" fill="var(--muted)" font-size="12" text-anchor="end">meta '+opts.meta+'</text>';
+  }
+  s += '<path d="'+a+'" fill="url(#g1)"/>';
+  s += '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  var last = datos.length-1;
+  s += '<circle cx="'+x(last).toFixed(1)+'" cy="'+y(datos[last].v).toFixed(1)+'" r="4.5" fill="'+col+'"/>';
+  s += '<text x="'+P+'" y="'+(H-10)+'" fill="var(--muted)" font-size="12">'+corto(datos[0].d)+'</text>';
+  s += '<text x="'+(W-P)+'" y="'+(H-10)+'" fill="var(--muted)" font-size="12" text-anchor="end">'+corto(datos[last].d)+'</text>';
+  s += '<text x="'+(W-P)+'" y="'+(y(datos[last].v)-11).toFixed(1)+'" fill="'+col+'" font-size="13" font-weight="600" text-anchor="end">'+datos[last].v+'</text>';
+  s += '</svg>';
+  return s;
+}
+
+/* ---------------- estado de la vista ---------------- */
+var VIEW = "hoy";
+var FECHA = hoy();
+var app = document.getElementById("app");
+var modal = document.getElementById("modal");
+
+/* ---------------- vista: Hoy ---------------- */
+function vHoy(){
+  var m = metas(), t = totales(FECHA), acr = activasAcreditadas(FECHA);
+  var disp = m.metaKcal + acr - t.kcal;
+  var lista = listaDia(FECHA);
+  var h = "";
+
+  var dsr = diasSinRespaldo();
+  if(dsr !== null && dsr >= 3){
+    h += '<div class="aviso"><b>'+(dsr >= 999 ? "No has respaldado nunca." : "Llevas "+dsr+" días sin respaldar.")+'</b>'+
+         '<span>Si este teléfono borra los datos del navegador, se pierde todo lo registrado. Baja el archivo y guárdalo en iCloud.</span>'+
+         '<button class="btn sm" data-act="respaldo-archivo">Guardar respaldo ahora</button></div>';
+  }
+
+  h += '<div class="top">';
+  h += '<button class="btn ghost sm" data-act="dia" data-n="-1" aria-label="Día anterior">‹</button>';
+  h += '<div style="text-align:center"><h1>'+esc(largo(FECHA))+'</h1></div>';
+  h += '<button class="btn ghost sm" data-act="dia" data-n="1" aria-label="Día siguiente"'+(FECHA>=hoy()?" disabled":"")+'>›</button>';
+  h += '</div>';
+
+  h += '<div class="card">';
+  h += '<div class="row" style="align-items:baseline;gap:9px">';
+  h += '<span class="num"'+(disp<0?' style="color:var(--crit)"':'')+'>'+Math.abs(disp)+'</span>';
+  h += '<span class="unit">kcal '+(disp<0?"de más":"disponibles")+'</span></div>';
+
+  h += '<div class="bar">';
+  for(var i=0;i<COMIDAS.length;i++){
+    var c = COMIDAS[i], kc = 0;
+    for(var j=0;j<lista.length;j++) if(lista[j].comida===c) kc += lista[j].kcal;
+    if(kc>0) h += '<span style="width:'+Math.min(100,kc/m.metaKcal*100)+'%;background:'+COLOR[c]+'"></span>';
+  }
+  h += '</div>';
+  h += '<div class="legend"><span>'+t.kcal+' de '+m.metaKcal+' kcal</span>';
+  if(acr>0) h += '<span>+'+acr+' acreditadas de ejercicio</span>';
+  h += '</div>';
+
+  var pp = Math.min(100, t.prot/m.metaProt*100);
+  h += '<div class="bar" style="margin-top:14px"><span style="width:'+pp+'%;background:var(--warn)"></span></div>';
+  h += '<div class="legend"><span>'+t.prot+' de '+m.metaProt+' g de proteína</span>';
+  if(t.prot < m.metaProt) h += '<span>faltan '+(m.metaProt-t.prot)+' g</span>';
+  h += '</div></div>';
+
+  h += '<div class="card flat"><div class="hd"><h2>Cómo registro hoy</h2></div><div class="pills">';
+  var modos = [["rapido","Rápido"],["normal","Normal"],["detallado","Detallado"]];
+  for(var k=0;k<modos.length;k++){
+    h += '<button class="pill" data-act="modo" data-v="'+modos[k][0]+'" aria-pressed="'+(DB.modo===modos[k][0])+'">'+modos[k][1]+'</button>';
+  }
+  h += '</div><p class="note" style="margin:9px 0 0">'+
+    (DB.modo==="rapido" ? "Un toque por comida. Estima por rangos; imperfecto y mucho mejor que no registrar."
+     : DB.modo==="normal" ? "Buscas el alimento y eliges porciones."
+     : "Gramos y valores por cada 100 g, para cuando quieras precisión.")+'</p></div>';
+
+  for(var a=0;a<COMIDAS.length;a++){
+    var com = COMIDAS[a];
+    var items = lista.filter(function(x){ return x.comida===com; });
+    var sum = 0; for(var b=0;b<items.length;b++) sum += items[b].kcal;
+    h += '<div class="card"><div class="hd"><h2><span class="dot" style="background:'+COLOR[com]+'"></span>'+com+'</h2>';
+    h += '<span class="sub">'+(items.length? sum+" kcal" : "")+'</span></div>';
+
+    for(var c2=0;c2<items.length;c2++){
+      var it = items[c2];
+      h += '<div class="item"><div class="name"><b>'+esc(it.nombre)+'</b><span>'+esc(it.porcion)+(it.prot?' · '+n1(it.prot)+' g proteína':'')+'</span></div>';
+      h += '<div class="row" style="gap:10px"><b style="font-size:14.5px">'+it.kcal+'</b>';
+      h += '<button class="btn ghost sm" data-act="borrar" data-id="'+it.id+'" aria-label="Quitar '+esc(it.nombre)+'">×</button></div></div>';
+    }
+
+    if(DB.modo==="rapido"){
+      h += '<div class="pills" style="margin-top:'+(items.length?'10px':'2px')+'">';
+      var niveles = ["Ligera","Normal","Abundante","Me pasé"];
+      for(var d2=0;d2<niveles.length;d2++){
+        h += '<button class="pill" data-act="rapido" data-c="'+com+'" data-n="'+niveles[d2]+'">'+niveles[d2]+'</button>';
+      }
+      h += '</div>';
+    } else {
+      h += '<button class="btn ghost sm" style="margin-top:'+(items.length?'10px':'2px')+'" data-act="agregar" data-c="'+com+'">Agregar a '+com.toLowerCase()+'</button>';
+    }
+    h += '</div>';
+  }
+
+  if(!lista.length){
+    h += '<p class="empty">Nada registrado este día.<br>Anota en cuanto comas: si lo dejas para la noche se te olvida la mitad.</p>';
+  }
+  return h;
+}
+
+/* ---------------- vista: Rutina ---------------- */
+function vRutina(){
+  var r = RUTINA[dow(FECHA)];
+  var reg = DB.rutina[FECHA] || {hechos:[]};
+  var h = "";
+
+  h += '<div class="top">';
+  h += '<button class="btn ghost sm" data-act="dia" data-n="-1" aria-label="Día anterior">‹</button>';
+  h += '<div style="text-align:center"><h1>'+esc(largo(FECHA))+'</h1><div class="sub">Fase 0 · sin gimnasio</div></div>';
+  h += '<button class="btn ghost sm" data-act="dia" data-n="1" aria-label="Día siguiente"'+(FECHA>=hoy()?" disabled":"")+'>›</button>';
+  h += '</div>';
+
+  /* semana */
+  var dias = ["D","L","M","M","J","V","S"];
+  var lunes = mas(FECHA, -((dow(FECHA)+6)%7));
+  h += '<div class="card"><div class="hd"><h2>Esta semana</h2><span class="sub" id="adh"></span></div><div class="week">';
+  var hechas = 0, objetivo = 0;
+  for(var i=0;i<7;i++){
+    var f = mas(lunes,i), rr = RUTINA[dow(f)];
+    var done = DB.rutina[f] && DB.rutina[f].completada;
+    if(rr.tipo!=="descanso") objetivo++;
+    if(done) hechas++;
+    var cls = rr.tipo==="descanso" ? "rest" : (done ? "done" : "");
+    if(f===hoy()) cls += " today";
+    h += '<div><i class="'+cls+'"></i>'+dias[dow(f)]+'</div>';
+  }
+  h += '</div><p class="note" style="margin:10px 0 0">'+hechas+' de '+objetivo+' sesiones completadas</p></div>';
+
+  h += '<div class="card"><div class="hd"><h2>'+(r.tipo==="descanso"?"Hoy toca":"Sesión de hoy")+'</h2>';
+  if(r.min) h += '<span class="tag">'+r.min+' min</span>';
+  h += '</div><h3 style="margin:0 0 12px;font-size:19px;font-weight:600;letter-spacing:-.01em">'+esc(r.t)+'</h3>';
+
+  for(var j=0;j<r.ej.length;j++){
+    var on = reg.hechos.indexOf(j) >= 0;
+    h += '<button class="chk" data-act="ejercicio" data-i="'+j+'" aria-pressed="'+on+'">';
+    h += '<span class="box"></span><span class="ex"><b>'+esc(r.ej[j].n)+'</b><span>'+esc(r.ej[j].d)+'</span></span></button>';
+  }
+
+  if(r.tipo!=="descanso"){
+    var lleno = reg.hechos.length >= r.ej.length;
+    h += '<button class="btn wide" style="margin-top:14px" data-act="completar">'+
+         (reg.completada ? "Sesión completada ✓" : (lleno ? "Marcar sesión completa" : "Marcar sesión completa"))+'</button>';
+  }
+  h += '</div>';
+
+  h += '<div class="card flat"><div class="hd"><h2>La regla del dolor</h2></div>'+
+       '<p class="note" style="margin:0 0 7px">Hasta 3 de 10 durante el ejercicio está bien si no aumenta y desaparece al terminar.</p>'+
+       '<p class="note" style="margin:0 0 7px">Si el dolor sube durante la serie, se para la serie.</p>'+
+       '<p class="note" style="margin:0">Inflamación, bloqueo o sensación de que la rodilla falla no se dosifican: van a traumatólogo.</p></div>';
+
+  return h;
+}
+
+/* ---------------- vista: Avance ---------------- */
+function vAvance(){
+  var m = metas(), h = "";
+  var ps = pesos();
+  var ultimo = ps.length ? ps[ps.length-1] : null;
+  var v = veredicto();
+
+  h += '<div class="top"><h1>Avance</h1><span class="sub">desde el '+corto(m.inicio)+'</span></div>';
+
+  h += '<div class="card">';
+  if(ultimo){
+    var baja = m.pesoInicial - ultimo.kg;
+    h += '<div class="row" style="align-items:baseline;gap:9px"><span class="num">'+n1(ultimo.kg)+'</span><span class="unit">kg</span></div>';
+    h += '<div class="legend" style="margin-top:12px">';
+    h += '<span'+(baja>0?' style="color:var(--accent)"':'')+'>'+(baja>=0?"−":"+")+n1(Math.abs(baja))+' kg desde el inicio</span>';
+    h += '<span>faltan '+n1(ultimo.kg - m.pesoMeta)+' kg</span>';
+    h += '<span>IMC '+n1(ultimo.kg/Math.pow(m.estatura/100,2))+'</span>';
+    h += '</div>';
+  } else {
+    h += '<div class="row" style="align-items:baseline;gap:9px"><span class="num">'+m.pesoInicial+'</span><span class="unit">kg de partida</span></div>';
+    h += '<p class="note" style="margin:12px 0 0">Pésate mañana en ayunas y empieza la serie.</p>';
+  }
+  if(v.act){
+    h += '<div style="margin-top:13px;padding-top:13px;border-top:1px solid var(--line)">';
+    h += '<div class="hd" style="margin-bottom:6px"><h2>Promedio de 7 días</h2><b class="num sm" style="font-size:19px">'+n1(v.act.kg)+' kg</b></div>';
+    h += '<p class="note'+(v.tono==="warn"?" crit":"")+'" style="margin:0">'+
+         (v.delta!=null ? '<b style="color:var(--ink)">'+(v.delta<=0?"−":"+")+n1(Math.abs(v.delta))+' kg contra la semana pasada.</b> ' : '')+
+         esc(v.txt)+'</p></div>';
+  }
+  h += '</div>';
+
+  var serie = ps.map(function(p){ return {d:p.fecha, v:n1(p.kg)}; });
+  h += '<div class="card"><div class="hd"><h2>Peso</h2><span class="sub">meta '+m.pesoMeta+' kg</span></div>'+
+       linea(serie,{meta:m.pesoMeta})+'</div>';
+
+  /* cintura */
+  var cs = DB.medidas.filter(function(x){ return x.cintura; })
+    .sort(function(a,b){ return a.fecha<b.fecha?-1:1; })
+    .map(function(x){ return {d:x.fecha, v:x.cintura}; });
+  h += '<div class="card"><div class="hd"><h2>Cintura</h2><span class="sub">meta 94 cm</span></div>'+
+       linea(cs,{meta:94,color:"var(--warn)"})+
+       '<p class="note" style="margin:8px 0 0">Cuando la báscula se atora, ésta sigue bajando. Por eso está aquí.</p></div>';
+
+  /* presión */
+  var pa = DB.presion.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; });
+  var semana = DB.presion.filter(function(x){ return x.fecha >= mas(hoy(),-6); }).length;
+  h += '<div class="card"><div class="hd"><h2>Presión arterial</h2><span class="sub">'+semana+' de 3 esta semana</span></div>';
+  if(pa.length){
+    var u = pa[0], cl = clasePA(u.sis, u.dia);
+    h += '<div class="row" style="align-items:baseline;gap:9px;margin-bottom:8px">';
+    h += '<span class="num sm">'+u.sis+'/'+u.dia+'</span><span class="unit">mmHg · '+corto(u.fecha)+'</span></div>';
+    h += '<span class="tag '+(cl.c==="ok"?"":cl.c)+'">'+cl.t+'</span>';
+    if(cl.urgente) h += '<p class="note crit" style="margin:9px 0 0"><b>Una lectura así se atiende hoy, no en la próxima consulta.</b> Vuelve a medir en reposo; si se repite, busca atención médica.</p>';
+    h += '<div style="margin-top:12px">';
+    for(var i=0;i<Math.min(5,pa.length);i++){
+      var p = pa[i], c = clasePA(p.sis,p.dia);
+      h += '<div class="item"><div class="name"><b>'+p.sis+'/'+p.dia+'</b><span>'+corto(p.fecha)+(p.pulso?' · '+p.pulso+' ppm':'')+'</span></div>';
+      h += '<span class="tag '+(c.c==="ok"?"":c.c)+'">'+c.t.replace("Hipertensión ","HTA ")+'</span></div>';
+    }
+    h += '</div>';
+  } else {
+    h += '<p class="note" style="margin:0 0 4px">Sin registros. Tres por semana, sentado y con cinco minutos de reposo.</p>';
+  }
+  h += '<button class="btn ghost sm wide" style="margin-top:12px" data-act="sheet" data-s="presion">Registrar presión</button></div>';
+
+  h += '<div class="card"><div class="hd"><h2>Nuevo registro</h2></div>'+
+       '<button class="btn wide" data-act="sheet" data-s="medida">Peso y medidas</button></div>';
+
+  if(DB.medidas.length){
+    h += '<div class="card"><div class="hd"><h2>Historial</h2></div>';
+    var hist = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; }).slice(0,14);
+    for(var q=0;q<hist.length;q++){
+      var r2 = hist[q];
+      h += '<div class="item"><div class="name"><b>'+corto(r2.fecha)+'</b><span>'+
+           (r2.cintura?'cintura '+r2.cintura+' cm':'')+(r2.cadera?' · cadera '+r2.cadera:'')+'</span></div>';
+      h += '<div class="row" style="gap:10px">'+(r2.kg?'<b>'+n1(r2.kg)+' kg</b>':'')+
+           '<button class="btn ghost sm" data-act="borrar-medida" data-f="'+r2.fecha+'" aria-label="Borrar registro">×</button></div></div>';
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+/* ---------------- vista: Ajustes ---------------- */
+function vAjustes(){
+  var m = metas(), h = "";
+  h += '<div class="top"><h1>Ajustes</h1></div>';
+
+  h += '<div class="card"><div class="hd"><h2>Tus metas</h2></div>';
+  var filas = [["Calorías al día", m.metaKcal+" kcal"],["Proteína", m.metaProt+" g"],
+               ["Gasto estimado", m.tdee+" kcal"],["Peso meta", m.pesoMeta+" kg"],
+               ["Pasos al día", m.pasosMeta.toLocaleString("es-MX")]];
+  for(var i=0;i<filas.length;i++)
+    h += '<div class="item"><span style="color:var(--muted);font-size:14px">'+filas[i][0]+'</span><b>'+filas[i][1]+'</b></div>';
+  h += '<button class="btn ghost sm wide" style="margin-top:12px" data-act="sheet" data-s="perfil">Editar mis datos</button></div>';
+
+  h += '<div class="card"><div class="hd"><h2>Datos del Apple Watch</h2></div>'+
+       '<ol class="note" style="margin:0 0 12px;padding-left:18px;line-height:1.7">'+
+       '<li>Abre <b>Salud</b> y toca tu foto arriba a la derecha.</li>'+
+       '<li>Baja a <b>Exportar todos los datos de salud</b> y guarda el zip.</li>'+
+       '<li>En Archivos, mantén presionado el zip y elige <b>Descomprimir</b>.</li>'+
+       '<li>Vuelve aquí y elige <b>export.xml</b> de la carpeta apple_health_export.</li></ol>'+
+       '<input type="file" id="xml" accept=".xml,text/xml" style="display:none">'+
+       '<button class="btn wide" data-act="importar">Elegir export.xml</button>'+
+       '<p class="note" id="prog" style="margin:10px 0 0"></p>'+
+       '<p class="note" style="margin:10px 0 0">Todo se procesa en tu iPhone. El archivo no sale del teléfono.</p></div>';
+
+  var dias = Object.keys(DB.salud).sort().slice(-5).reverse();
+  if(dias.length){
+    h += '<div class="card"><div class="hd"><h2>Últimos días importados</h2></div>';
+    for(var j=0;j<dias.length;j++){
+      var s = DB.salud[dias[j]];
+      h += '<div class="item"><div class="name"><b>'+corto(dias[j])+'</b><span>'+(s.ejercicio||0)+' min de ejercicio</span></div>';
+      h += '<div class="legend"><span>'+(s.activas||0)+' kcal</span><span>'+(s.pasos||0).toLocaleString("es-MX")+' pasos</span></div></div>';
+    }
+    h += '</div>';
+  }
+
+  h += '<div class="card"><div class="hd"><h2>Recordatorios</h2></div>'+
+       '<p class="note" style="margin:0 0 10px">Esta app no manda notificaciones: en iPhone una página web solo puede hacerlo de forma poco confiable. Créalos en Atajos o Recordatorios, que sí funcionan siempre.</p>'+
+       '<div class="item"><span style="font-size:14px">Pesarte</span><b class="sub">6:00 a.m. diario</b></div>'+
+       '<div class="item"><span style="font-size:14px">Entrenar</span><b class="sub">6:00 a.m. lun a sáb</b></div>'+
+       '<div class="item"><span style="font-size:14px">Registrar comidas</span><b class="sub">7:30, 14:30 y 21:00</b></div>'+
+       '<div class="item"><span style="font-size:14px">Presión arterial</span><b class="sub">lun, mié y vie</b></div></div>';
+
+  var dsr2 = diasSinRespaldo();
+  h += '<div class="card"><div class="hd"><h2>Respaldo</h2>'+
+       '<span class="tag '+(dsr2===null?"":(dsr2>=3?"crit":""))+'">'+
+       (DB.ultimoRespaldo ? (dsr2===0?"hoy":dsr2===1?"ayer":"hace "+dsr2+" días") : "nunca")+'</span></div>'+
+       '<p class="note" style="margin:0 0 12px">Los datos viven solo en este teléfono. El archivo de respaldo es tu única copia fuera de él: bájalo y guárdalo en iCloud Drive. Hazlo cada domingo, cuando te midas la cintura.</p>'+
+       '<button class="btn wide" data-act="respaldo-archivo">Guardar respaldo en Archivos</button>'+
+       '<div class="row" style="margin-top:9px">'+
+       '<button class="btn ghost sm" style="flex:1" data-act="restaurar-archivo">Restaurar de archivo</button>'+
+       '<button class="btn ghost sm" style="flex:1" data-act="respaldo">Copiar texto</button></div>'+
+       '<input type="file" id="json" accept=".json,application/json" style="display:none">'+
+       '<p class="note" id="resp" style="margin:10px 0 0"></p>'+
+       '<p class="note" style="margin:10px 0 0"><button class="btn ghost sm" data-act="sheet" data-s="restaurar">Restaurar pegando texto</button></p></div>';
+
+  h += '<p class="note" style="text-align:center;padding:4px 10px 0">Las metas de esta app son estimaciones, no indicaciones médicas. Con presión de 145/95 sin tratamiento, la consulta médica sigue pendiente.</p>';
+  return h;
+}
+
+/* ---------------- render ---------------- */
+var TABS = [
+  ["hoy","Hoy",'<path d="M4 7h16M4 12h16M4 17h10"/>'],
+  ["rutina","Rutina",'<path d="M5 9v6M19 9v6M8 7v10M16 7v10M8 12h8"/>'],
+  ["avance","Avance",'<path d="M4 18l5-6 4 3 7-8"/><path d="M20 7h-4M20 7v4"/>'],
+  ["ajustes","Ajustes",'<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>']
+];
+function render(){
+  var body = VIEW==="hoy" ? vHoy() : VIEW==="rutina" ? vRutina() : VIEW==="avance" ? vAvance() : vAjustes();
+  var nav = '<nav class="tabs">';
+  for(var i=0;i<TABS.length;i++){
+    nav += '<button data-act="tab" data-v="'+TABS[i][0]+'"'+(VIEW===TABS[i][0]?' aria-current="page"':'')+'>'+
+           '<svg viewBox="0 0 24 24" aria-hidden="true">'+TABS[i][2]+'</svg>'+TABS[i][1]+'</button>';
+  }
+  nav += '</nav>';
+  app.innerHTML = '<div class="wrap">'+body+'</div>'+nav;
+}
+
+/* ---------------- hojas modales ---------------- */
+function cerrar(){ modal.innerHTML = ""; }
+function hoja(titulo, cuerpo){
+  modal.innerHTML = '<div class="sheet" data-act="fondo"><div class="sheet-in">'+
+    '<div class="sheet-hd"><b>'+esc(titulo)+'</b><button class="btn ghost sm" data-act="cerrar">Cerrar</button></div>'+
+    cuerpo+'</div></div>';
+}
+
+var SEL = null, COM = "Comida";
+
+function hojaAlimento(com){
+  COM = com; SEL = null;
+  if(DB.modo === "detallado"){
+    hoja("Agregar a "+com.toLowerCase(),
+      '<div class="field"><label class="lbl" for="dn">Alimento</label><input id="dn" placeholder="Pechuga a la plancha"></div>'+
+      '<div class="grid2"><div class="field"><label class="lbl" for="dg">Cantidad (g)</label><input id="dg" type="number" inputmode="decimal" placeholder="150"></div>'+
+      '<div class="field"><label class="lbl" for="dk">kcal por 100 g</label><input id="dk" type="number" inputmode="decimal" placeholder="165"></div></div>'+
+      '<div class="field"><label class="lbl" for="dp">Proteína por 100 g</label><input id="dp" type="number" inputmode="decimal" placeholder="31"></div>'+
+      '<button class="btn wide" data-act="guardar-detallado">Agregar</button>');
+    setTimeout(function(){ var e=document.getElementById("dn"); if(e) e.focus(); },60);
+    return;
+  }
+  hoja("Agregar a "+com.toLowerCase(),
+    '<input id="q" placeholder="Buscar: taco, pollo, café…" autocomplete="off">'+
+    '<div id="res" style="margin-top:9px"></div>');
+  var q = document.getElementById("q");
+  q.addEventListener("input", resultados);
+  resultados();
+  setTimeout(function(){ q.focus(); },60);
+}
+function resultados(){
+  var q = (document.getElementById("q").value || "").trim().toLowerCase();
+  var r = (q ? CAT.filter(function(a){ return a[0].toLowerCase().indexOf(q) >= 0; }) : CAT).slice(0,45);
+  var h = "";
+  for(var i=0;i<r.length;i++){
+    var idx = CAT.indexOf(r[i]);
+    h += '<button class="item" style="width:100%;text-align:left" data-act="elegir" data-i="'+idx+'">'+
+         '<span class="name"><b>'+esc(r[i][0])+'</b><span>'+esc(r[i][1])+' · '+r[i][3]+' g proteína</span></span>'+
+         '<span class="sub">'+r[i][2]+' kcal</span></button>';
+  }
+  if(!r.length){
+    h = '<p class="note" style="margin:12px 0 10px">No está en la lista. Anótalo a mano:</p>'+
+        '<div class="field"><input id="ln" placeholder="Nombre" value="'+esc(document.getElementById("q").value)+'"></div>'+
+        '<div class="grid2"><div class="field"><input id="lk" type="number" inputmode="numeric" placeholder="Calorías"></div>'+
+        '<div class="field"><input id="lp" type="number" inputmode="decimal" placeholder="Proteína g"></div></div>'+
+        '<button class="btn wide" data-act="guardar-libre">Agregar</button>';
+  }
+  document.getElementById("res").innerHTML = h;
+}
+function hojaPorciones(i){
+  SEL = CAT[i];
+  hoja(SEL[0],
+    '<p class="note" style="margin:-6px 0 14px">'+esc(SEL[1])+' · '+SEL[2]+' kcal · '+SEL[3]+' g de proteína</p>'+
+    '<label class="lbl">Cuántas porciones</label><div class="pills" style="margin-bottom:11px">'+
+    ["0.5","1","1.5","2","3","4"].map(function(n){
+      return '<button class="pill" data-act="porcion" data-v="'+n+'" aria-pressed="'+(n==="1")+'">'+n+'</button>'; }).join("")+
+    '</div><input id="por" type="number" inputmode="decimal" step="0.5" value="1">'+
+    '<p style="margin:13px 0" id="tot"><b class="num sm" style="font-size:21px;color:var(--accent)">'+SEL[2]+' kcal</b> <span class="unit">· '+SEL[3]+' g proteína</span></p>'+
+    '<div class="row"><button class="btn ghost" style="flex:1" data-act="atras">Atrás</button>'+
+    '<button class="btn" style="flex:2" data-act="guardar-porcion">Agregar a '+COM.toLowerCase()+'</button></div>');
+  document.getElementById("por").addEventListener("input", totalPorcion);
+}
+function totalPorcion(){
+  var n = parseFloat(document.getElementById("por").value) || 1;
+  document.getElementById("tot").innerHTML =
+    '<b class="num sm" style="font-size:21px;color:var(--accent)">'+Math.round(SEL[2]*n)+' kcal</b> <span class="unit">· '+n1(SEL[3]*n)+' g proteína</span>';
+}
+function hojaMedida(){
+  hoja("Peso y medidas",
+    '<div class="grid2"><div class="field"><label class="lbl" for="mf">Fecha</label><input id="mf" type="date" value="'+hoy()+'" max="'+hoy()+'"></div>'+
+    '<div class="field"><label class="lbl" for="mk">Peso (kg)</label><input id="mk" type="number" inputmode="decimal" step="0.1" placeholder="97.5"></div></div>'+
+    '<label class="lbl">Medidas en cm · tómalas los domingos</label>'+
+    '<div class="grid2" style="margin-bottom:12px">'+
+    '<input id="m-cintura" type="number" inputmode="decimal" placeholder="Cintura">'+
+    '<input id="m-cadera" type="number" inputmode="decimal" placeholder="Cadera">'+
+    '<input id="m-pecho" type="number" inputmode="decimal" placeholder="Pecho">'+
+    '<input id="m-brazo" type="number" inputmode="decimal" placeholder="Brazo">'+
+    '<input id="m-muslo" type="number" inputmode="decimal" placeholder="Muslo">'+
+    '<input id="m-cuello" type="number" inputmode="decimal" placeholder="Cuello"></div>'+
+    '<button class="btn wide" data-act="guardar-medida">Guardar</button>'+
+    '<p class="note" style="margin:11px 0 0">Siempre igual: en ayunas, después del baño, misma báscula. El peso brinca uno o dos kilos por agua y sal; lo que cuenta es la línea de varias semanas.</p>');
+}
+function hojaPresion(){
+  hoja("Presión arterial",
+    '<div class="grid2"><div class="field"><label class="lbl" for="pf">Fecha</label><input id="pf" type="date" value="'+hoy()+'" max="'+hoy()+'"></div>'+
+    '<div class="field"><label class="lbl" for="pp">Pulso</label><input id="pp" type="number" inputmode="numeric" placeholder="72"></div></div>'+
+    '<div class="grid2"><div class="field"><label class="lbl" for="ps">Sistólica</label><input id="ps" type="number" inputmode="numeric" placeholder="145"></div>'+
+    '<div class="field"><label class="lbl" for="pd">Diastólica</label><input id="pd" type="number" inputmode="numeric" placeholder="95"></div></div>'+
+    '<button class="btn wide" data-act="guardar-presion">Guardar</button>'+
+    '<p class="note" style="margin:11px 0 0">Sentado, con la espalda apoyada, cinco minutos de reposo antes y el brazo a la altura del corazón. Siempre el mismo brazo.</p>');
+}
+function hojaPerfil(){
+  var m = metas();
+  hoja("Mis datos",
+    '<div class="grid2"><div class="field"><label class="lbl" for="fe">Edad</label><input id="fe" type="number" inputmode="numeric" value="'+m.edad+'"></div>'+
+    '<div class="field"><label class="lbl" for="fh">Estatura (cm)</label><input id="fh" type="number" inputmode="numeric" value="'+m.estatura+'"></div></div>'+
+    '<div class="grid2"><div class="field"><label class="lbl" for="fi">Peso de partida</label><input id="fi" type="number" inputmode="decimal" step="0.1" value="'+m.pesoInicial+'"></div>'+
+    '<div class="field"><label class="lbl" for="fm">Peso meta</label><input id="fm" type="number" inputmode="decimal" step="0.1" value="'+m.pesoMeta+'"></div></div>'+
+    '<div class="grid2"><div class="field"><label class="lbl" for="fk">Meta de kcal</label><input id="fk" type="number" inputmode="numeric" value="'+m.metaKcal+'"></div>'+
+    '<div class="field"><label class="lbl" for="fp">Meta de proteína (g)</label><input id="fp" type="number" inputmode="numeric" value="'+m.metaProt+'"></div></div>'+
+    '<div class="field"><label class="lbl" for="ft">Gasto diario estimado</label><input id="ft" type="number" inputmode="numeric" value="'+m.tdee+'"></div>'+
+    '<button class="btn wide" data-act="guardar-perfil">Guardar</button>'+
+    '<p class="note" style="margin:11px 0 0">No bajes la meta de kcal de 1,900. Si vas atrasado, la palanca correcta es más actividad o mejor registro.</p>');
+}
+function hojaRestaurar(){
+  hoja("Restaurar respaldo",
+    '<p class="note" style="margin:-4px 0 11px">Pega aquí el respaldo que copiaste. Reemplaza todo lo que tienes ahora.</p>'+
+    '<textarea id="rest" rows="7" placeholder="{...}" style="font-family:ui-monospace,monospace;font-size:13px"></textarea>'+
+    '<button class="btn wide" style="margin-top:11px" data-act="guardar-restaurar">Restaurar</button>'+
+    '<p class="note" id="rerr" style="margin:10px 0 0"></p>');
+}
+
+/* ---------------- importador de Apple Health ---------------- */
+var TIPOS = {
+  ActiveEnergyBurned:"activas", StepCount:"pasos", AppleExerciseTime:"ejercicio",
+  DistanceWalkingRunning:"km", BodyMass:"kg"
+};
+function importar(file){
+  var prog = document.getElementById("prog");
+  if(/\.zip$/i.test(file.name)){
+    prog.innerHTML = '<span style="color:var(--crit)">Ese es el archivo comprimido. Ábrelo en Archivos, descomprímelo y elige export.xml de adentro.</span>';
+    return;
+  }
+  var CHUNK = 6*1024*1024, LAP = 3000, off = 0, cola = "", dias = {}, n = 0;
+  var re = /<Record\s[^>]*>/g;
+  function attr(s,a){ var m = s.match(new RegExp(a+'="([^"]*)"')); return m ? m[1] : null; }
+  function paso(){
+    if(off >= file.size) return fin();
+    var slice = file.slice(off, off+CHUNK);
+    slice.text().then(function(txt){
+      txt = cola + txt;
+      re.lastIndex = 0;
+      var m, ultimo = 0;
+      while((m = re.exec(txt))){
+        ultimo = m.index + m[0].length;
+        var tag = m[0];
+        var t = (attr(tag,"type") || "").replace("HKQuantityTypeIdentifier","");
+        var campo = TIPOS[t]; if(!campo) continue;
+        var fd = (attr(tag,"startDate") || "").slice(0,10); if(!fd) continue;
+        var v = parseFloat(attr(tag,"value")); if(isNaN(v)) continue;
+        var d = dias[fd] || (dias[fd] = {});
+        if(campo === "kg") d.kg = v; else d[campo] = (d[campo] || 0) + v;
+        n++;
+      }
+      cola = ultimo ? txt.slice(ultimo) : txt.slice(-LAP);
+      off += CHUNK;
+      prog.textContent = "Leyendo… " + Math.min(99, Math.round(off/file.size*100)) + "% · " + n.toLocaleString("es-MX") + " registros";
+      setTimeout(paso, 0);
+    }).catch(function(e){
+      prog.innerHTML = '<span style="color:var(--crit)">No pude leer el archivo: '+esc(e.message)+'</span>';
+    });
+  }
+  function fin(){
+    var ya = {}; DB.medidas.forEach(function(x){ ya[x.fecha] = 1; });
+    var nuevos = 0;
+    Object.keys(dias).forEach(function(f){
+      var d = dias[f];
+      var cur = DB.salud[f] || {};
+      if(d.activas) cur.activas = Math.round(d.activas);
+      if(d.pasos) cur.pasos = Math.round(d.pasos);
+      if(d.ejercicio) cur.ejercicio = Math.round(d.ejercicio);
+      if(d.km) cur.km = n1(d.km);
+      DB.salud[f] = cur;
+      if(d.kg && !ya[f]){ DB.medidas.push({fecha:f, kg:n1(d.kg)}); nuevos++; }
+    });
+    save();
+    prog.innerHTML = '<span style="color:var(--accent)">Listo: '+Object.keys(dias).length+' días incorporados'+
+      (nuevos ? ' y '+nuevos+' pesos nuevos' : '')+'.</span>';
+    setTimeout(render, 1200);
+  }
+  prog.textContent = "Leyendo… 0%";
+  paso();
+}
+
+/* ---------------- acciones ---------------- */
+function agregarItem(it){
+  it.id = String(Date.now()) + String(Math.random()).slice(2,7);
+  DB.comidas[FECHA] = listaDia(FECHA).concat([it]);
+  save(); cerrar(); render();
+}
+
+document.addEventListener("click", function(ev){
+  var el = ev.target.closest("[data-act]");
+  if(!el) return;
+  var act = el.getAttribute("data-act");
+
+  if(act === "fondo"){ if(ev.target === el) cerrar(); return; }
+  if(act === "cerrar"){ cerrar(); return; }
+
+  if(act === "tab"){ VIEW = el.getAttribute("data-v"); FECHA = hoy(); window.scrollTo(0,0); render(); return; }
+  if(act === "dia"){ FECHA = mas(FECHA, parseInt(el.getAttribute("data-n"),10)); render(); return; }
+  if(act === "modo"){ DB.modo = el.getAttribute("data-v"); save(); render(); return; }
+
+  if(act === "rapido"){
+    var com = el.getAttribute("data-c"), niv = el.getAttribute("data-n");
+    var e = RAPIDO[com][niv];
+    agregarItem({comida:com, nombre:com+" "+niv.toLowerCase(), porcion:"estimado", kcal:e[0], prot:e[1]});
+    return;
+  }
+  if(act === "agregar"){ hojaAlimento(el.getAttribute("data-c")); return; }
+  if(act === "elegir"){ hojaPorciones(parseInt(el.getAttribute("data-i"),10)); return; }
+  if(act === "atras"){ hojaAlimento(COM); return; }
+  if(act === "porcion"){
+    var v = el.getAttribute("data-v");
+    document.getElementById("por").value = v;
+    var ps = modal.querySelectorAll('[data-act="porcion"]');
+    for(var i=0;i<ps.length;i++) ps[i].setAttribute("aria-pressed", String(ps[i].getAttribute("data-v")===v));
+    totalPorcion();
+    return;
+  }
+  if(act === "guardar-porcion"){
+    var n = parseFloat(document.getElementById("por").value) || 1;
+    agregarItem({comida:COM, nombre:SEL[0], porcion:(n===1?"":n+" × ")+SEL[1],
+      kcal:Math.round(SEL[2]*n), prot:n1(SEL[3]*n)});
+    return;
+  }
+  if(act === "guardar-libre"){
+    var nom = document.getElementById("ln").value.trim();
+    var kc = parseFloat(document.getElementById("lk").value);
+    if(!nom || isNaN(kc)) return;
+    agregarItem({comida:COM, nombre:nom, porcion:"porción libre", kcal:Math.round(kc),
+      prot:parseFloat(document.getElementById("lp").value) || 0});
+    return;
+  }
+  if(act === "guardar-detallado"){
+    var dn = document.getElementById("dn").value.trim();
+    var g = parseFloat(document.getElementById("dg").value);
+    var k100 = parseFloat(document.getElementById("dk").value);
+    var p100 = parseFloat(document.getElementById("dp").value) || 0;
+    if(!dn || isNaN(g) || isNaN(k100)) return;
+    agregarItem({comida:COM, nombre:dn, porcion:g+" g", kcal:Math.round(g*k100/100), prot:n1(g*p100/100)});
+    return;
+  }
+  if(act === "borrar"){
+    var id = el.getAttribute("data-id");
+    DB.comidas[FECHA] = listaDia(FECHA).filter(function(x){ return x.id !== id; });
+    save(); render(); return;
+  }
+
+  if(act === "ejercicio"){
+    var i2 = parseInt(el.getAttribute("data-i"),10);
+    var reg = DB.rutina[FECHA] || {hechos:[]};
+    var k = reg.hechos.indexOf(i2);
+    if(k >= 0) reg.hechos.splice(k,1); else reg.hechos.push(i2);
+    DB.rutina[FECHA] = reg; save();
+    el.setAttribute("aria-pressed", String(k < 0));
+    return;
+  }
+  if(act === "completar"){
+    var reg2 = DB.rutina[FECHA] || {hechos:[]};
+    reg2.completada = !reg2.completada;
+    DB.rutina[FECHA] = reg2; save(); render(); return;
+  }
+
+  if(act === "sheet"){
+    var s = el.getAttribute("data-s");
+    if(s === "medida") hojaMedida();
+    else if(s === "presion") hojaPresion();
+    else if(s === "perfil") hojaPerfil();
+    else if(s === "restaurar") hojaRestaurar();
+    return;
+  }
+  if(act === "guardar-medida"){
+    var f = document.getElementById("mf").value || hoy();
+    var r = {fecha:f};
+    var kg = parseFloat(document.getElementById("mk").value);
+    if(!isNaN(kg)) r.kg = kg;
+    ["cintura","cadera","pecho","brazo","muslo","cuello"].forEach(function(c){
+      var v = parseFloat(document.getElementById("m-"+c).value);
+      if(!isNaN(v)) r[c] = v;
+    });
+    if(Object.keys(r).length < 2) return;
+    var prev = DB.medidas.filter(function(x){ return x.fecha === f; })[0];
+    if(prev) Object.keys(r).forEach(function(k2){ prev[k2] = r[k2]; });
+    else DB.medidas.push(r);
+    save(); cerrar(); render(); return;
+  }
+  if(act === "borrar-medida"){
+    var ff = el.getAttribute("data-f");
+    DB.medidas = DB.medidas.filter(function(x){ return x.fecha !== ff; });
+    save(); render(); return;
+  }
+  if(act === "guardar-presion"){
+    var sis = parseInt(document.getElementById("ps").value,10);
+    var dia = parseInt(document.getElementById("pd").value,10);
+    if(isNaN(sis) || isNaN(dia)) return;
+    DB.presion.push({fecha:document.getElementById("pf").value || hoy(), sis:sis, dia:dia,
+      pulso:parseInt(document.getElementById("pp").value,10) || null});
+    save(); cerrar(); render(); return;
+  }
+  if(act === "guardar-perfil"){
+    var m = DB.perfil;
+    m.edad = parseInt(document.getElementById("fe").value,10) || m.edad;
+    m.estatura = parseInt(document.getElementById("fh").value,10) || m.estatura;
+    m.pesoInicial = parseFloat(document.getElementById("fi").value) || m.pesoInicial;
+    m.pesoMeta = parseFloat(document.getElementById("fm").value) || m.pesoMeta;
+    m.metaKcal = Math.max(1900, parseInt(document.getElementById("fk").value,10) || m.metaKcal);
+    m.metaProt = parseInt(document.getElementById("fp").value,10) || m.metaProt;
+    m.tdee = parseInt(document.getElementById("ft").value,10) || m.tdee;
+    save(); cerrar(); render(); return;
+  }
+
+  if(act === "importar"){ document.getElementById("xml").click(); return; }
+  if(act === "respaldo-archivo"){
+    var ok = descargarRespaldo();
+    render();
+    var o2 = document.getElementById("resp");
+    if(o2) o2.innerHTML = ok
+      ? '<span style="color:var(--accent)">Archivo generado. Guárdalo en iCloud Drive desde la hoja que abrió Safari.</span>'
+      : '<span style="color:var(--crit)">Este navegador no dejó descargar el archivo. Usa Copiar texto y pégalo en Notas.</span>';
+    return;
+  }
+  if(act === "restaurar-archivo"){ document.getElementById("json").click(); return; }
+  if(act === "respaldo"){
+    var txt = JSON.stringify(DB);
+    var out = document.getElementById("resp");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        out.innerHTML = '<span style="color:var(--accent)">Respaldo copiado. Pégalo en Notas.</span>';
+      }).catch(function(){
+        out.innerHTML = '<span style="color:var(--crit)">No pude copiar. Toca Restaurar para ver y copiar el texto a mano.</span>';
+      });
+    } else {
+      out.innerHTML = '<span style="color:var(--crit)">Este navegador no permite copiar desde la página.</span>';
+    }
+    return;
+  }
+  if(act === "guardar-restaurar"){
+    try {
+      var d2 = JSON.parse(document.getElementById("rest").value);
+      if(!d2 || typeof d2 !== "object") throw new Error("formato");
+      DB = d2; normalizar(); save(); cerrar(); render();
+    } catch(e){
+      document.getElementById("rerr").innerHTML = '<span style="color:var(--crit)">Ese texto no es un respaldo válido. Copia el bloque completo, con llaves incluidas.</span>';
+    }
+    return;
+  }
+});
+
+document.addEventListener("change", function(ev){
+  if(!ev.target || !ev.target.files || !ev.target.files[0]) return;
+  if(ev.target.id === "xml"){ importar(ev.target.files[0]); ev.target.value = ""; return; }
+  if(ev.target.id === "json"){
+    var f = ev.target.files[0]; ev.target.value = "";
+    f.text().then(function(txt){
+      var d = JSON.parse(txt);
+      if(!d || typeof d !== "object" || !("perfil" in d || "medidas" in d)) throw new Error("formato");
+      DB = d; normalizar(); save(); render();
+      var o = document.getElementById("resp");
+      if(o) o.innerHTML = '<span style="color:var(--accent)">Respaldo restaurado.</span>';
+    }).catch(function(){
+      var o = document.getElementById("resp");
+      if(o) o.innerHTML = '<span style="color:var(--crit)">Ese archivo no es un respaldo de Mi Peso. Busca uno que se llame mipeso-fecha.json</span>';
+    });
+  }
+});
+
+/* ---------------- arranque ---------------- */
+load();
+render();
+
+/* Si el navegador vació localStorage pero queda la copia en IndexedDB, se restaura sola. */
+idbGet(function(txt){
+  if(txt && LS_VACIO){
+    try {
+      var d = JSON.parse(txt);
+      if(d && typeof d === "object"){
+        DB = d; normalizar(); save(); render();
+        var av = document.querySelector(".wrap");
+        if(av) av.insertAdjacentHTML("afterbegin",
+          '<div class="aviso" style="border-color:var(--accent);background:var(--accent-soft)">'+
+          '<b style="color:var(--accent)">Datos recuperados de la copia interna.</b>'+
+          '<span>El navegador había vaciado el almacén principal. Guarda un respaldo en Archivos ahora mismo.</span>'+
+          '<button class="btn sm" data-act="respaldo-archivo" style="background:var(--accent)">Guardar respaldo</button></div>');
+      }
+    } catch(e){}
+  } else if(!txt && !LS_VACIO){
+    try { idbSet(JSON.stringify(DB)); } catch(e){}
+  }
+});
+
+/* Funciona sin internet una vez instalada. Donde no haya service workers
+   (por ejemplo dentro de claude.ai), simplemente no se registra. */
+if("serviceWorker" in navigator && window.isSecureContext){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
