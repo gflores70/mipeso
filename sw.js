@@ -2,7 +2,7 @@
    Red primero para el HTML (así siempre ves la última versión si hay señal),
    caché primero para iconos y manifiesto. Sin internet, abre desde la caché. */
 
-const CACHE = "mipeso-v2";
+const CACHE = "mipeso-v3";
 const BASE = new URL("./", self.location).pathname;
 const ARCHIVOS = [BASE, BASE + "index.html", BASE + "manifest.json",
                   BASE + "icon-192.png", BASE + "icon-512.png", BASE + "icon-maskable.png"];
