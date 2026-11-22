@@ -152,6 +152,10 @@ input::placeholder{color:var(--muted);opacity:.75}
 .aviso b{font-size:.97rem;color:var(--crit)}
 .aviso span{font-size:.85rem;color:var(--muted);line-height:1.5}
 .aviso .btn{background:var(--crit);color:#fff}
+.comp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.comp div{background:var(--sunken);border-radius:11px;padding:11px 12px}
+.comp b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
+.comp span{font-size:.82rem;color:var(--muted)}
 .capturas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .cap{background:var(--sunken);border:1px solid var(--line);border-radius:12px;padding:12px 8px;
   display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center}
@@ -663,6 +667,34 @@ function vCuerpo(){
   }
   h += '</div>';
 
+  /* composición corporal */
+  var cg = DB.medidas.filter(function(x){ return x.grasa; })
+    .sort(function(a,b){ return a.fecha<b.fecha?-1:1; });
+  if(cg.length){
+    var g0 = cg[0], gn = cg[cg.length-1];
+    var magraAhora = gn.kg ? gn.kg*(1-gn.grasa/100) : null;
+    var magraAntes = g0.kg ? g0.kg*(1-g0.grasa/100) : null;
+    h += '<div class="card"><div class="hd"><h2>Composición</h2><span class="sub">meta 17–19 % de grasa</span></div>';
+    h += '<div class="row" style="align-items:baseline;gap:9px"><span class="num sm">'+n1(gn.grasa)+'</span><span class="unit">% de grasa · '+corto(gn.fecha)+'</span></div>';
+    if(magraAhora){
+      h += '<div class="comp">';
+      h += '<div><b>'+n1(gn.kg*gn.grasa/100)+' kg</b><span>de grasa</span></div>';
+      h += '<div><b>'+n1(magraAhora)+' kg</b><span>de masa magra</span></div></div>';
+    }
+    if(cg.length > 1 && magraAntes){
+      var dG = (gn.kg*gn.grasa/100) - (g0.kg*g0.grasa/100);
+      var dM = magraAhora - magraAntes;
+      h += '<p class="note" style="margin:12px 0 0">Desde el '+corto(g0.fecha)+
+           ': <b style="color:'+(dG<0?"var(--accent)":"var(--crit)")+'">'+(dG<=0?"−":"+")+n1(Math.abs(dG))+' kg de grasa</b>'+
+           ' y <b style="color:'+(dM>=-0.4?"var(--accent)":"var(--crit)")+'">'+(dM<=0?"−":"+")+n1(Math.abs(dM))+' kg de masa magra</b>. '+
+           (dM < -0.8
+             ? 'Estás perdiendo músculo junto con la grasa: sube la proteína y revisa que no te pases de déficit.'
+             : 'Vas bien: la grasa baja y el músculo se mantiene, que es justo lo que busca el plan.')+'</p>';
+    }
+    h += '<p class="note" style="margin:9px 0 0">Las básculas caseras estiman la grasa con bioimpedancia y el número brinca con la hidratación. Léelo por su tendencia de semanas, no por el dato del día.</p>';
+    h += '</div>';
+  }
+
   var serie = ps.map(function(p){ return {d:p.fecha, v:n1(p.kg)}; });
   h += '<div class="card"><div class="hd"><h2>Peso</h2><span class="sub">meta '+m.pesoMeta+' kg</span></div>'+
        linea(serie,{meta:m.pesoMeta})+'</div>';
@@ -674,6 +706,15 @@ function vCuerpo(){
   h += '<div class="card"><div class="hd"><h2>Cintura</h2><span class="sub">meta 94 cm</span></div>'+
        linea(cs,{meta:94,color:"var(--warn)"})+
        '<p class="note" style="margin:8px 0 0">Cuando la báscula se atora, ésta sigue bajando. Por eso está aquí.</p></div>';
+
+  /* grasa */
+  var gs = DB.medidas.filter(function(x){ return x.grasa; })
+    .sort(function(a,b){ return a.fecha<b.fecha?-1:1; })
+    .map(function(x){ return {d:x.fecha, v:n1(x.grasa)}; });
+  if(gs.length){
+    h += '<div class="card"><div class="hd"><h2>Grasa corporal</h2><span class="sub">meta 18 %</span></div>'+
+         linea(gs,{meta:18,color:"var(--crit)"})+'</div>';
+  }
 
   /* presión */
   var pa = DB.presion.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; });
@@ -703,7 +744,8 @@ function vCuerpo(){
     for(var q=0;q<hist.length;q++){
       var r2 = hist[q];
       h += '<div class="item"><div class="name"><b>'+corto(r2.fecha)+'</b><span>'+
-           (r2.cintura?'cintura '+r2.cintura+' cm':'')+(r2.cadera?' · cadera '+r2.cadera:'')+'</span></div>';
+           [r2.grasa?r2.grasa+' % grasa':'', r2.cintura?'cintura '+r2.cintura+' cm':'', r2.cadera?'cadera '+r2.cadera:'']
+             .filter(function(z){ return z; }).join(' · ')+'</span></div>';
       h += '<div class="row" style="gap:10px">'+(r2.kg?'<b>'+n1(r2.kg)+' kg</b>':'')+
            '<button class="btn ghost sm" data-act="borrar-medida" data-f="'+r2.fecha+'" aria-label="Borrar registro">×</button></div></div>';
     }
@@ -985,11 +1027,14 @@ function totalPorcion(){
 function hojaPeso(){
   var prev = DB.medidas.filter(function(x){ return x.fecha === hoy() && x.kg; })[0];
   hoja("Peso de hoy",
+    '<div class="grid2">'+
     '<div class="field"><label class="lbl" for="mk">Peso (kg)</label>'+
     '<input id="mk" type="number" inputmode="decimal" step="0.1" value="'+(prev?prev.kg:"")+'" placeholder="97.5"></div>'+
+    '<div class="field"><label class="lbl" for="mg">Grasa (%)</label>'+
+    '<input id="mg" type="number" inputmode="decimal" step="0.1" value="'+(prev&&prev.grasa?prev.grasa:"")+'" placeholder="26.3"></div></div>'+
     '<input type="hidden" id="mf" value="'+hoy()+'">'+
     '<button class="btn wide" data-act="guardar-peso">Guardar</button>'+
-    '<p class="note" style="margin:11px 0 0">En ayunas, después del baño, misma báscula. Si ya habías registrado hoy, esto lo reemplaza.</p>');
+    '<p class="note" style="margin:11px 0 0">En ayunas, después del baño, misma báscula. El porcentaje de grasa de las básculas caseras varía bastante de un día a otro; sirve por su tendencia, no por el número suelto. Si ya habías registrado hoy, esto lo reemplaza.</p>');
   setTimeout(function(){ var e = document.getElementById("mk"); if(e) e.focus(); }, 60);
 }
 
@@ -1017,6 +1062,7 @@ function hojaMedida(){
   hoja("Peso y medidas",
     '<div class="grid2"><div class="field"><label class="lbl" for="mf">Fecha</label><input id="mf" type="date" value="'+hoy()+'" max="'+hoy()+'"></div>'+
     '<div class="field"><label class="lbl" for="mk">Peso (kg)</label><input id="mk" type="number" inputmode="decimal" step="0.1" placeholder="97.5"></div></div>'+
+    '<div class="field"><label class="lbl" for="mg">Grasa corporal (%)</label><input id="mg" type="number" inputmode="decimal" step="0.1" placeholder="26.3"></div>'+
     '<label class="lbl">Medidas en cm · tómalas los domingos</label>'+
     '<div class="grid2" style="margin-bottom:12px">'+
     '<input id="m-cintura" type="number" inputmode="decimal" placeholder="Cintura">'+
@@ -1239,10 +1285,13 @@ document.addEventListener("click", function(ev){
   }
   if(act === "guardar-peso"){
     var kgp = parseFloat(document.getElementById("mk").value);
-    if(isNaN(kgp)) return;
+    var grp = parseFloat(document.getElementById("mg").value);
+    if(isNaN(kgp) && isNaN(grp)) return;
     var fp = document.getElementById("mf").value || hoy();
     var yaP = DB.medidas.filter(function(x){ return x.fecha === fp; })[0];
-    if(yaP) yaP.kg = kgp; else DB.medidas.push({fecha:fp, kg:kgp});
+    if(!yaP){ yaP = {fecha:fp}; DB.medidas.push(yaP); }
+    if(!isNaN(kgp)) yaP.kg = kgp;
+    if(!isNaN(grp)) yaP.grasa = grp;
     save(); cerrar(); render(); return;
   }
   if(act === "guardar-medida"){
@@ -1250,6 +1299,8 @@ document.addEventListener("click", function(ev){
     var r = {fecha:f};
     var kg = parseFloat(document.getElementById("mk").value);
     if(!isNaN(kg)) r.kg = kg;
+    var gr = parseFloat(document.getElementById("mg").value);
+    if(!isNaN(gr)) r.grasa = gr;
     ["cintura","cadera","pecho","brazo","muslo","cuello"].forEach(function(c){
       var v = parseFloat(document.getElementById("m-"+c).value);
       if(!isNaN(v)) r[c] = v;
