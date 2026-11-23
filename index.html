@@ -152,6 +152,13 @@ input::placeholder{color:var(--muted);opacity:.75}
 .aviso b{font-size:.97rem;color:var(--crit)}
 .aviso span{font-size:.85rem;color:var(--muted);line-height:1.5}
 .aviso .btn{background:var(--crit);color:#fff}
+.meds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.meds div{background:var(--sunken);border-radius:10px;padding:9px 8px;text-align:center}
+.meds span{display:block;font-size:.76rem;color:var(--muted)}
+.meds b{display:block;font-family:var(--display);font-size:1.22rem;font-weight:700;letter-spacing:-.02em;margin:1px 0}
+.meds i{font-style:normal;font-size:.74rem;color:var(--muted)}
+.meds i.baja{color:var(--accent);font-weight:600}
+.meds i.sube{color:var(--crit);font-weight:600}
 .comp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .comp div{background:var(--sunken);border-radius:11px;padding:11px 12px}
 .comp b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
@@ -486,6 +493,10 @@ function linea(datos, opts){
 
 /* ---------------- estado de la vista ---------------- */
 var VIEW = "hoy";
+var MED = "cintura";
+/* [campo, etiqueta, meta, bajarEsBueno] — en brazo y muslo crecer puede ser músculo, así que van neutros */
+var PERIM = [["cintura","Cintura",94,true],["cadera","Cadera",null,true],["pecho","Pecho",null,true],
+             ["brazo","Brazo",null,false],["muslo","Muslo",null,false],["cuello","Cuello",null,true]];
 var FECHA = hoy();
 var app = document.getElementById("app");
 var modal = document.getElementById("modal");
@@ -699,13 +710,41 @@ function vCuerpo(){
   h += '<div class="card"><div class="hd"><h2>Peso</h2><span class="sub">meta '+m.pesoMeta+' kg</span></div>'+
        linea(serie,{meta:m.pesoMeta})+'</div>';
 
-  /* cintura */
-  var cs = DB.medidas.filter(function(x){ return x.cintura; })
-    .sort(function(a,b){ return a.fecha<b.fecha?-1:1; })
-    .map(function(x){ return {d:x.fecha, v:x.cintura}; });
-  h += '<div class="card"><div class="hd"><h2>Cintura</h2><span class="sub">meta 94 cm</span></div>'+
-       linea(cs,{meta:94,color:"var(--warn)"})+
-       '<p class="note" style="margin:8px 0 0">Cuando la báscula se atora, ésta sigue bajando. Por eso está aquí.</p></div>';
+  /* medidas */
+  var ord = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?-1:1; });
+  var hayMed = PERIM.some(function(o){ return ord.some(function(x){ return x[o[0]]; }); });
+  if(hayMed){
+    var ultimaToma = null;
+    for(var t=ord.length-1;t>=0;t--){
+      if(PERIM.some(function(o){ return ord[t][o[0]]; })){ ultimaToma = ord[t].fecha; break; }
+    }
+    h += '<div class="card"><div class="hd"><h2>Medidas</h2><span class="sub">'+
+         (ultimaToma ? 'última toma '+corto(ultimaToma) : '')+'</span></div>';
+    h += '<div class="meds">';
+    for(var q2=0;q2<PERIM.length;q2++){
+      var cmp = PERIM[q2][0];
+      var con = ord.filter(function(x){ return x[cmp]; });
+      var act = con.length ? con[con.length-1][cmp] : null;
+      var dif = con.length > 1 ? act - con[0][cmp] : null;
+      h += '<div><span>'+PERIM[q2][1]+'</span><b>'+(act != null ? n1(act) : "—")+'</b>'+
+           (dif != null && Math.abs(dif) >= 0.1
+             ? '<i class="'+(PERIM[q2][3] ? (dif<0?"baja":"sube") : "")+'">'+(dif<0?"−":"+")+n1(Math.abs(dif))+' cm</i>'
+             : '<i>cm</i>')+'</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="pills" style="margin-top:14px">';
+    for(var q3=0;q3<PERIM.length;q3++){
+      h += '<button class="pill" data-act="medida-ver" data-v="'+PERIM[q3][0]+'" aria-pressed="'+(MED===PERIM[q3][0])+'">'+PERIM[q3][1]+'</button>';
+    }
+    h += '</div>';
+
+    var sel = PERIM.filter(function(o){ return o[0] === MED; })[0] || PERIM[0];
+    var cs = ord.filter(function(x){ return x[sel[0]]; }).map(function(x){ return {d:x.fecha, v:x[sel[0]]}; });
+    h += '<div style="margin-top:10px">'+linea(cs,{meta:sel[2],color:"var(--warn)"})+'</div>';
+    h += '<p class="note" style="margin:8px 0 0">Cuando la báscula se atora, la cintura sigue bajando. Por eso vale medirse aunque el peso no se mueva.</p>';
+    h += '</div>';
+  }
 
   /* grasa */
   var gs = DB.medidas.filter(function(x){ return x.grasa; })
@@ -743,9 +782,10 @@ function vCuerpo(){
     var hist = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; }).slice(0,14);
     for(var q=0;q<hist.length;q++){
       var r2 = hist[q];
-      h += '<div class="item"><div class="name"><b>'+corto(r2.fecha)+'</b><span>'+
-           [r2.grasa?r2.grasa+' % grasa':'', r2.cintura?'cintura '+r2.cintura+' cm':'', r2.cadera?'cadera '+r2.cadera:'']
-             .filter(function(z){ return z; }).join(' · ')+'</span></div>';
+      h += '<div class="item" style="align-items:flex-start"><div class="name" style="white-space:normal"><b>'+corto(r2.fecha)+'</b><span style="white-space:normal">'+
+           [r2.grasa ? r2.grasa+' % grasa' : ''].concat(PERIM.map(function(o){
+             return r2[o[0]] ? o[1].toLowerCase()+' '+r2[o[0]] : '';
+           })).filter(function(z){ return z; }).join(' · ')+'</span></div>';
       h += '<div class="row" style="gap:10px">'+(r2.kg?'<b>'+n1(r2.kg)+' kg</b>':'')+
            '<button class="btn ghost sm" data-act="borrar-medida" data-f="'+r2.fecha+'" aria-label="Borrar registro">×</button></div></div>';
     }
@@ -1274,6 +1314,7 @@ document.addEventListener("click", function(ev){
     DB.rutina[FECHA] = reg2; save(); render(); return;
   }
 
+  if(act === "medida-ver"){ MED = el.getAttribute("data-v"); render(); return; }
   if(act === "sheet"){
     var s = el.getAttribute("data-s");
     if(s === "peso") hojaPeso();
