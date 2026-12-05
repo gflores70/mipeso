@@ -152,7 +152,7 @@ input::placeholder{color:var(--muted);opacity:.75}
 .aviso b{font-size:.97rem;color:var(--crit)}
 .aviso span{font-size:.85rem;color:var(--muted);line-height:1.5}
 .aviso .btn{background:var(--crit);color:#fff}
-.meds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.fila{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line)}\n.fila:last-of-type{border-bottom:none}\n.fila .chk{border-bottom:none;flex:1;min-width:0}\n.info{flex:none;width:30px;height:30px;margin-top:10px;border:1px solid var(--line);border-radius:50%;\n  color:var(--muted);font-size:.9rem;font-weight:600;display:grid;place-items:center}\n.info[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}\n.como{margin:0 0 12px;padding:12px 13px;background:var(--sunken);border-radius:11px;\n  font-size:.9rem;line-height:1.55;color:var(--ink)}\n.meds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .meds div{background:var(--sunken);border-radius:10px;padding:9px 8px;text-align:center}
 .meds span{display:block;font-size:.76rem;color:var(--muted)}
 .meds b{display:block;font-family:var(--display);font-size:1.22rem;font-weight:700;letter-spacing:-.02em;margin:1px 0}
@@ -249,6 +249,7 @@ function normalizar(){
   DB.rutina  = DB.rutina  || {};
   DB.modo    = DB.modo    || "normal";
   DB.misAlimentos = DB.misAlimentos || [];
+  DB.plantillas = DB.plantillas || [];
   DB.escala  = DB.escala  || "normal";
   try { document.documentElement.setAttribute("data-escala", DB.escala); } catch(e){}
 }
@@ -342,7 +343,53 @@ var CAT = [
 ["Jugo de naranja","1/2 litro",220,3],["Jugo de naranja","1 vaso",110,2],
 ["Cerveza","355 ml",150,1.5],["Copa de vino","1 copa",125,0],["Tequila o mezcal","1 caballito",100,0],
 ["Aceite de oliva","1 cda",120,0],["Mantequilla","1 cda",100,0],["Crema","1 cda",50,0.5],["Mayonesa","1 cda",95,0],
-["Salsa verde o roja","2 cdas",15,0.5],["Guacamole","2 cdas",60,1]
+["Salsa verde o roja","2 cdas",15,0.5],["Guacamole","2 cdas",60,1],
+["Huevo con jamón","2 huevos",240,18],["Huevo a la mexicana","2 huevos",220,14],
+["Machaca con huevo","1 plato",330,30],["Huevo con nopales","2 huevos",210,15],
+["Molletes","2 pzas",480,18],["Pan francés","2 rebanadas",330,10],
+["Fruta con yogur y granola","1 tazón",330,14],["Smoothie de plátano","1 vaso",260,8],
+["Café americano grande","473 ml",10,1],["Capuchino","1 taza",130,7],["Latte con leche light","1 taza",120,10],
+["Té sin azúcar","1 taza",2,0],["Agua mineral","355 ml",0,0],
+["Pechuga empanizada","1 pza",360,32],["Pollo en salsa verde","1 plato",380,38],
+["Alitas","6 pzas",520,35],["Pollo al carbón, 1/4","1 porción",400,42],
+["Arrachera con guarnición","1 plato",620,45],["Bistec a la mexicana","1 plato",400,38],
+["Cochinita pibil","150 g",330,28],["Barbacoa","150 g",340,32],["Birria","1 plato",420,34],
+["Costilla de cerdo","200 g",520,40],["Lomo de cerdo","150 g",250,34],
+["Pescado empapelado","200 g",260,44],["Mojarra frita","1 pza",420,45],["Ceviche","1 taza",180,22],
+["Coctel de camarón","1 vaso",260,26],["Tostada de atún","1 pza",180,16],
+["Sopa de lentejas","1 plato",220,14],["Crema de champiñones","1 plato",190,5],
+["Sopa azteca","1 plato",280,12],["Caldo tlalpeño","1 plato",260,24],
+["Ensalada César con pollo","1 plato",520,35],["Ensalada de atún","1 plato",320,28],
+["Ensalada de nopales","1 taza",90,4],["Pico de gallo","1/2 taza",25,1],
+["Verdura al vapor","1 taza",50,3],["Espárragos","6 pzas",25,2],["Chayote cocido","1 taza",40,1],
+["Elote","1 pza",100,3],["Esquites","1 vaso",280,7],["Camote cocido","1 taza",180,4],
+["Papa cocida","1 pza",160,4],["Puré de papa","1 taza",220,4],
+["Pasta con pollo","1 plato",520,35],["Arroz integral","1 taza",215,5],["Quinoa","1 taza",220,8],
+["Tortilla de nopal","1 pza",40,2],["Pan pita integral","1 pza",170,6],
+["Hot dog","1 pza",320,12],["Sincronizada","1 pza",380,20],["Gringa","1 pza",450,25],
+["Burrito","1 pza",580,28],["Flauta","1 pza",230,9],["Sope","1 pza",250,9],["Gordita","1 pza",300,12],
+["Huarache","1 pza",520,20],["Tlacoyo","1 pza",230,9],["Memela","1 pza",190,6],
+["Jamón de pavo","2 rebanadas",60,10],["Salchicha","1 pza",90,5],["Tocino","2 rebanadas",80,6],
+["Salmón ahumado","60 g",100,11],["Clara líquida","1/2 taza",60,13],
+["Queso cottage","1/2 taza",110,14],["Queso manchego","40 g",150,10],["Queso crema","2 cdas",100,2],
+["Yogur griego con fruta","170 g",150,16],["Leche de almendra sin azúcar","1 taza",35,1],
+["Proteína en polvo","1 scoop",120,24],["Avena con proteína","1 tazón",330,30],
+["Nueces de la India","30 g",160,5],["Semillas de girasol","30 g",165,5],["Chía","1 cda",60,2],
+["Crema de cacahuate","1 cda",95,4],["Hummus","2 cdas",70,2],
+["Pera","1 pza",100,0.6],["Durazno","1 pza",60,1],["Ciruela","1 pza",30,0.5],
+["Guayaba","1 pza",37,0.6],["Mandarina","1 pza",47,0.7],["Kiwi","1 pza",42,0.8],
+["Melón","1 taza",54,1.3],["Piña","1 taza",82,0.9],["Tuna","1 pza",42,0.8],
+["Zarzamoras","1 taza",62,2],["Arándanos","1 taza",84,1],
+["Chocolate amargo","30 g",170,2],["Mazapán","1 pza",190,4],["Paleta de hielo","1 pza",70,0],
+["Churro","1 pza",180,2],["Dona","1 pza",250,3],["Concha","1 pza",290,6],
+["Galletas marías","6 pzas",130,2],["Barrita de avena","1 pza",140,2],
+["Michelada","1 tarro",180,2],["Cuba","1 vaso",220,0],["Margarita","1 copa",280,0],
+["Whisky","1 caballito",105,0],["Vino blanco","1 copa",120,0],["Cerveza light","355 ml",100,1],
+["Aderezo ranch","2 cdas",130,0],["Vinagreta","2 cdas",80,0],["Catsup","1 cda",20,0],
+["Chile en polvo y limón","1 porción",10,0],["Azúcar","1 cdta",16,0],["Miel","1 cda",64,0],
+["Tortilla de nopal con queso","1 pza",140,10],["Caldo de res","1 plato",250,25],
+["Pozole de pollo","1 plato",320,26],["Tamal de rajas","1 pza",270,6],["Atole","1 taza",200,4],
+["Champurrado","1 taza",240,5],["Pan tostado integral","2 rebanadas",140,6]
 ];
 
 function catalogo(){ return CAT.concat(DB.misAlimentos || []); }
@@ -351,15 +398,43 @@ var COMIDAS = ["Desayuno","Comida","Cena","Colación"];
 var COLOR = {Desayuno:"var(--accent)",Comida:"#2E8C74",Cena:"#5BA893",Colación:"var(--warn)"};
 
 /* modo rápido: estimación "realista" por tipo de comida */
+/* Estimaciones por rangos. Van del lado alto a propósito: quedarse corto
+   al registrar es invisible y frena el progreso sin que te enteres. */
 var RAPIDO = {
-  Desayuno:{Ligera:[330,22],Normal:[550,32],Abundante:[800,42],"Me pasé":[1100,48]},
-  Comida:  {Ligera:[450,35],Normal:[700,45],Abundante:[1000,55],"Me pasé":[1400,62]},
-  Cena:    {Ligera:[250,22],Normal:[400,30],Abundante:[650,38],"Me pasé":[900,44]},
-  "Colación":{Ligera:[110,4],Normal:[220,8],Abundante:[400,12],"Me pasé":[600,15]}
+  Desayuno:{Ligera:[380,24],Normal:[620,34],Abundante:[880,44],"Me pasé":[1200,50]},
+  Comida:  {Ligera:[520,36],Normal:[800,46],Abundante:[1150,56],"Me pasé":[1550,64]},
+  Cena:    {Ligera:[300,24],Normal:[460,32],Abundante:[720,40],"Me pasé":[1000,46]},
+  "Colación":{Ligera:[140,5],Normal:[260,9],Abundante:[450,13],"Me pasé":[650,16]}
 };
 
 /* ---------------- rutina Fase 0 ---------------- */
-var CAL = {n:"Calentamiento", d:"5 min de marcha en el lugar, círculos de hombro y cadera"};
+var CAL = {n:"Calentamiento", d:"5 min de marcha en el lugar, círculos de hombro y cadera",
+  c:"Marcha en el lugar levantando rodillas a media altura, sin saltar. Luego diez círculos de hombro hacia atrás, diez de cadera a cada lado y diez rotaciones de tobillo. La idea es llegar con el cuerpo caliente, no cansado."};
+
+/* Cómo se hace cada ejercicio, para no tener que buscarlo */
+var COMO = {
+  "Lagartijas":"Manos un poco más abiertas que los hombros, cuerpo en línea recta de la cabeza a los talones. Baja controlado hasta que el pecho quede a un palmo del piso y empuja. No dejes caer la cadera ni saques la cabeza al frente. Si salen fáciles, sube los pies a una silla en lugar de hacer más repeticiones.",
+  "Press de pecho con liga":"Pasa la liga por tu espalda, a la altura de las axilas, y sujeta un extremo en cada mano. Empuja al frente hasta estirar los brazos, acercando las manos entre sí. Regresa despacio, contando dos segundos.",
+  "Lagartija en pica":"Pies sobre una silla y cadera arriba, formando una V invertida con el cuerpo. Baja la cabeza hacia el piso entre tus manos y empuja de regreso. Es tu sustituto del press de hombro: entre más vertical quede el torso, más pesa.",
+  "Press de hombro con liga":"De pie, pisa el centro de la liga con los dos pies, separados al ancho de la cadera. Sujeta los extremos a la altura de los hombros, palmas al frente, y empuja hacia arriba hasta estirar los brazos sin arquear la espalda baja.",
+  "Fondos en silla":"Siéntate al borde de una silla firme, manos a los lados sujetando el asiento. Desliza la cadera al frente y baja doblando los codos hacia atrás, nunca hacia afuera. Baja solo hasta donde no te moleste el hombro, y para si molesta.",
+  "Plancha":"Antebrazos en el piso justo bajo los hombros, cuerpo recto de la cabeza a los talones. Aprieta glúteos y abdomen para que la cadera no se hunda ni se levante. Respira normal; si pierdes la línea recta, termina la serie.",
+  "Dead bug":"Boca arriba, brazos estirados al techo y rodillas a noventa grados. Baja el brazo derecho por encima de tu cabeza y estira la pierna izquierda al mismo tiempo, sin que la espalda baja se despegue del piso. Regresa y alterna.",
+  "Jalón alto con liga":"Ancla la liga en la parte alta de una puerta cerrada, o pásala sobre algo firme arriba de tu cabeza. De rodillas o sentado, jala los codos hacia las costillas llevando las manos al pecho. Aprieta los omóplatos al final de cada repetición.",
+  "Remo sentado con liga":"Sentado en el piso con las piernas estiradas, pasa la liga por las plantas de los pies y sujeta un extremo en cada mano. Con la espalda recta, jala los codos hacia atrás pegados al cuerpo y aprieta los omóplatos. El tirón se siente en la espalda, no en los brazos.",
+  "Peso muerto rumano con mochila":"De pie, mochila sujeta contra los muslos. Rodillas casi rectas, apenas desbloqueadas. Lleva la cadera hacia atrás mientras bajas la mochila pegada a la pierna, con la espalda plana. Debes sentir el estirón atrás del muslo, nunca en la rodilla. Sube apretando los glúteos.",
+  "Puente de glúteo":"Boca arriba, rodillas dobladas y pies apoyados al ancho de la cadera. Mochila sobre la cadera. Empuja con los talones y sube hasta alinear rodilla, cadera y hombro. Aprieta arriba dos segundos y baja sin descansar del todo.",
+  "Abducción con liga":"Liga alrededor de los dos muslos, arriba de las rodillas. Acostado de lado con las rodillas dobladas, sube la rodilla de arriba abriendo contra la liga, sin girar la cadera hacia atrás. Este es el que estabiliza la rótula: hazlo aunque se sienta poca cosa.",
+  "Extensión terminal de rodilla":"Ancla la liga a la altura de tu rodilla y párate de frente, con la liga empujando la rodilla hacia adelante. Estira la pierna del todo apretando el muslo y aguanta un segundo. Trabaja solo los últimos treinta grados, que es el rango seguro para tu condromalacia.",
+  "Plancha lateral":"De lado, apoyado en el antebrazo con el codo justo bajo el hombro. Sube la cadera hasta formar una línea recta de los pies a la cabeza. Si pesa demasiado, apoya las rodillas en lugar de los pies.",
+  "Caminata rápida":"Paso vivo y continuo, brazos sueltos. La referencia es poder hablar en frases completas pero no cantar. En plano o con inclinación ligera, nunca trotando.",
+  "Movilidad":"Círculos de cadera, rotaciones de torso sentado, estiramiento de isquiotibiales de pie y círculos de tobillo. Sin rebotes y sin forzar: diez repeticiones de cada uno.",
+  "9 bloques":"Tres minutos a un paso que te corta las frases a la mitad, y dos minutos suave para recuperar. Nueve veces. Sin correr: el ritmo se sube alargando el paso, no saltando.",
+  "Caminata continua":"Ritmo cómodo y sostenido en terreno plano. Es volumen, no intensidad: debes terminar pudiendo seguir.",
+  "Vuelta completa":"Haz los seis ejercicios uno tras otro sin descanso entre ellos, y descansa noventa segundos al terminar la vuelta. Tres vueltas en total.",
+  "Enfriamiento":"Cinco minutos a paso cómodo para que el pulso baje de a poco, y estira muslo, pantorrilla y cadera treinta segundos cada uno.",
+  "Día de descanso":"El músculo se construye hoy, no entrenando. Camina ligero si te nace, pero no metas sesión: la recuperación es parte del plan."
+};
 var RUTINA = {
   1:{t:"Fuerza A · empuje y core", min:45, tipo:"fuerza", ej:[
     CAL,
@@ -444,6 +519,28 @@ function veredicto(){
   o.delta = d; o.act = a; o.prev = b;
   return o;
 }
+/* Compara lo registrado contra el cambio real de peso.
+   Si no cuadran, lo más probable no es el metabolismo: son calorías sin anotar. */
+function revision(){
+  var ini = mas(hoy(), -20);
+  var suma = 0, n = 0;
+  for(var i=0;i<21;i++){
+    var t = totales(mas(ini, i));
+    if(t.kcal > 0){ suma += t.kcal; n++; }
+  }
+  var a = promedio(mas(hoy(),-6), hoy());
+  var b = promedio(ini, mas(ini,6));
+  var r = {dias:n, deCuantos:21, ingesta: n ? Math.round(suma/n) : null};
+  if(n < 7 || !a || !b){ r.falta = true; return r; }
+
+  r.cambio = a.kg - b.kg;                       /* kg en ~14 días entre centros */
+  r.porSemana = r.cambio / 2;
+  r.gastoReal = Math.round(r.ingesta - (r.cambio * 7700 / 14));
+  r.razon = r.gastoReal / metas().tdee;
+  r.huecoDiario = Math.round(metas().tdee - r.gastoReal);
+  return r;
+}
+
 /* Clasificación ACC/AHA, informativa */
 function clasePA(s,d){
   if(s>=180 || d>=120) return {t:"Crisis hipertensiva", c:"crit", urgente:true};
@@ -494,6 +591,8 @@ function linea(datos, opts){
 /* ---------------- estado de la vista ---------------- */
 var VIEW = "hoy";
 var MED = "cintura";
+var EJ = null;
+var CU = "inicio";
 /* [campo, etiqueta, meta, bajarEsBueno] — en brazo y muslo crecer puede ser músculo, así que van neutros */
 var PERIM = [["cintura","Cintura",94,true],["cadera","Cadera",null,true],["pecho","Pecho",null,true],
              ["brazo","Brazo",null,false],["muslo","Muslo",null,false],["cuello","Cuello",null,true]];
@@ -567,6 +666,17 @@ function vHoy(){
       h += '<button class="btn ghost sm" data-act="borrar" data-id="'+it.id+'" aria-label="Quitar '+esc(it.nombre)+'">×</button></div></div>';
     }
 
+    var plts = (DB.plantillas||[]).filter(function(x){ return x.comida === com; });
+    if(plts.length){
+      h += '<div class="pills" style="margin-top:'+(items.length?'10px':'2px')+'">';
+      for(var t2=0;t2<plts.length;t2++){
+        var kt = 0; for(var t3=0;t3<plts[t2].items.length;t3++) kt += plts[t2].items[t3].kcal;
+        h += '<button class="pill" data-act="usar-plantilla" data-p="'+DB.plantillas.indexOf(plts[t2])+'">'+
+             esc(plts[t2].nombre)+' · '+kt+'</button>';
+      }
+      h += '</div>';
+    }
+
     if(DB.modo==="rapido"){
       h += '<div class="pills" style="margin-top:'+(items.length?'10px':'2px')+'">';
       var niveles = ["Ligera","Normal","Abundante","Me pasé"];
@@ -576,6 +686,9 @@ function vHoy(){
       h += '</div>';
     } else {
       h += '<button class="btn ghost sm" style="margin-top:'+(items.length?'10px':'2px')+'" data-act="agregar" data-c="'+com+'">Agregar a '+com.toLowerCase()+'</button>';
+    }
+    if(items.length > 0){
+      h += '<button class="btn ghost sm" style="margin-top:8px" data-act="guardar-plantilla" data-c="'+com+'">Guardar como comida tipo</button>';
     }
     h += '</div>';
   }
@@ -620,8 +733,13 @@ function vRutina(){
 
   for(var j=0;j<r.ej.length;j++){
     var on = reg.hechos.indexOf(j) >= 0;
+    var como = r.ej[j].c || COMO[r.ej[j].n];
+    h += '<div class="fila">';
     h += '<button class="chk" data-act="ejercicio" data-i="'+j+'" aria-pressed="'+on+'">';
     h += '<span class="box"></span><span class="ex"><b>'+esc(r.ej[j].n)+'</b><span>'+esc(r.ej[j].d)+'</span></span></button>';
+    if(como) h += '<button class="info" data-act="como" data-i="'+j+'" aria-expanded="'+(EJ===j)+'" aria-label="Cómo se hace '+esc(r.ej[j].n)+'">'+(EJ===j?'×':'?')+'</button>';
+    h += '</div>';
+    if(como && EJ === j) h += '<p class="como">'+esc(como)+'</p>';
   }
 
   if(r.tipo!=="descanso"){
@@ -641,12 +759,46 @@ function vRutina(){
 
 /* ---------------- vista: Cuerpo ---------------- */
 function vCuerpo(){
+  if(CU === "presion") return vHistPresion();
+  if(CU === "medidas") return vHistMedidas();
   var m = metas(), h = "";
   var ps = pesos();
   var ultimo = ps.length ? ps[ps.length-1] : null;
   var v = veredicto();
 
   h += '<div class="top"><h1>Cuerpo</h1><span class="sub">desde el '+corto(m.inicio)+'</span></div>';
+
+  var rv = revision();
+  if(rv.falta){
+    h += '<div class="card flat"><div class="hd"><h2>Revisión</h2><span class="sub">'+rv.dias+' de 21 días</span></div>'+
+         '<p class="note" style="margin:0">Con '+rv.dias+' días registrados en las últimas tres semanas todavía no puedo decirte si tu meta de calorías está bien calibrada. Necesito al menos siete días con comida anotada y peso de las dos puntas del periodo.</p></div>';
+  } else {
+    var tono = rv.razon < 0.85 ? "crit" : (rv.razon > 1.15 ? "warn" : "ok");
+    h += '<div class="card"><div class="hd"><h2>Revisión de 3 semanas</h2>'+
+         '<span class="tag '+(tono==="ok"?"":tono)+'">'+rv.dias+' de 21 días registrados</span></div>';
+    h += '<p class="note" style="margin:0 0 10px">Registraste <b style="color:var(--ink)">'+rv.ingesta+' kcal</b> al día en promedio y tu peso '+
+         (Math.abs(rv.porSemana) < 0.1 ? 'se mantuvo' :
+          (rv.porSemana > 0 ? 'subió <b style="color:var(--crit)">'+n1(rv.porSemana)+' kg por semana</b>'
+                            : 'bajó <b style="color:var(--accent)">'+n1(Math.abs(rv.porSemana))+' kg por semana</b>'))+'.</p>';
+
+    if(rv.razon < 0.85){
+      h += '<p class="note crit" style="margin:0 0 10px"><b>Las dos cosas no cuadran.</b> Para que ese peso y ese registro fueran ciertos a la vez, tu cuerpo tendría que gastar '+
+           rv.gastoReal+' kcal al día, muy por debajo de las '+metas().tdee+' que le tocan a tu estatura y tu peso. La explicación más probable no es tu metabolismo: son alrededor de <b style="color:var(--ink)">'+
+           rv.huecoDiario+' kcal diarias que no están quedando anotadas</b>.</p>';
+      h += '<p class="note" style="margin:0 0 10px">Dónde suele esconderse ese hueco: el aceite de cocina, el café con leche, las tortillas de más, lo que picas de pie en la cocina, las porciones de fin de semana y las bebidas. Nada de eso se siente como una comida, y suma.</p>';
+      h += '<p class="note" style="margin:0">Qué hacer esta semana, en este orden. <b style="color:var(--ink)">Uno:</b> registra en el momento de comer, no en la noche. <b style="color:var(--ink)">Dos:</b> cuenta el aceite, la crema y las bebidas como un alimento más. <b style="color:var(--ink)">Tres:</b> el día que no puedas con el detalle, usa el modo Rápido en lugar de saltarte la comida. Un registro imperfecto vale mucho más que uno ausente.</p>';
+    } else if(rv.razon > 1.15){
+      h += '<p class="note" style="margin:0">Tu gasto real ronda las <b style="color:var(--ink)">'+rv.gastoReal+' kcal</b>, por encima de las '+metas().tdee+' estimadas. Vas con más déficit del planeado, y eso a los 56 años cuesta músculo. Considera subir la meta diaria.</p>'+
+           '<button class="btn ghost sm wide" style="margin-top:11px" data-act="calibrar" data-g="'+rv.gastoReal+'">Ajustar mi meta a este gasto</button>';
+    } else {
+      h += '<p class="note" style="margin:0">Las cuentas cuadran: tu gasto real ronda las <b style="color:var(--ink)">'+rv.gastoReal+' kcal</b>, cerca de las '+metas().tdee+' estimadas. El registro es confiable.</p>';
+      if(Math.abs(rv.gastoReal - metas().tdee) > 120)
+        h += '<button class="btn ghost sm wide" style="margin-top:11px" data-act="calibrar" data-g="'+rv.gastoReal+'">Afinar mi meta con este dato</button>';
+    }
+    if(rv.dias < 15)
+      h += '<p class="note" style="margin:10px 0 0">Ojo con la cobertura: solo '+rv.dias+' de 21 días tienen comida registrada. Los días sin registrar no cuentan como cero, pero sí hacen que este cálculo sea menos confiable.</p>';
+    h += '</div>';
+  }
 
   var paSem = DB.presion.filter(function(x){ return x.fecha >= mas(hoy(),-6); }).length;
   var pesoHoy = DB.medidas.filter(function(x){ return x.fecha === hoy() && x.kg; }).length;
@@ -775,11 +927,12 @@ function vCuerpo(){
   } else {
     h += '<p class="note" style="margin:0 0 4px">Sin registros. Tres por semana, sentado y con cinco minutos de reposo.</p>';
   }
+  if(pa.length) h += '<button class="btn ghost sm wide" style="margin-top:12px" data-act="cuerpo-ir" data-v="presion">Ver historial de presión</button>';
   h += '</div>';
 
   if(DB.medidas.length){
-    h += '<div class="card"><div class="hd"><h2>Historial</h2></div>';
-    var hist = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; }).slice(0,14);
+    h += '<div class="card"><div class="hd"><h2>Historial</h2><span class="sub">'+DB.medidas.length+' registros</span></div>';
+    var hist = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; }).slice(0,6);
     for(var q=0;q<hist.length;q++){
       var r2 = hist[q];
       h += '<div class="item" style="align-items:flex-start"><div class="name" style="white-space:normal"><b>'+corto(r2.fecha)+'</b><span style="white-space:normal">'+
@@ -789,8 +942,57 @@ function vCuerpo(){
       h += '<div class="row" style="gap:10px">'+(r2.kg?'<b>'+n1(r2.kg)+' kg</b>':'')+
            '<button class="btn ghost sm" data-act="borrar-medida" data-f="'+r2.fecha+'" aria-label="Borrar registro">×</button></div></div>';
     }
+    h += '<button class="btn ghost sm wide" style="margin-top:12px" data-act="cuerpo-ir" data-v="medidas">Ver historial completo</button>';
     h += '</div>';
   }
+  return h;
+}
+
+/* ---------------- historial completo ---------------- */
+function vHistPresion(){
+  var h = '<div class="top">'+
+    '<button class="btn ghost sm" data-act="cuerpo-ir" data-v="inicio">‹ Cuerpo</button>'+
+    '<div style="text-align:center"><h1>Presión</h1></div><span style="width:72px"></span></div>';
+  var pa = DB.presion.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; });
+  if(!pa.length) return h + '<p class="empty">Todavía no hay tomas registradas.</p>';
+
+  var ult = pa.slice(0,14).slice().reverse();
+  h += '<div class="card"><div class="hd"><h2>Sistólica</h2><span class="sub">últimas '+ult.length+'</span></div>'+
+       linea(ult.map(function(x){ return {d:x.fecha, v:x.sis}; }), {meta:130, color:"var(--crit)"})+
+       '<p class="note" style="margin:8px 0 0">La línea punteada es 130: arriba de ahí se considera hipertensión.</p></div>';
+
+  h += '<div class="card"><div class="hd"><h2>Todas las tomas</h2><span class="sub">'+pa.length+'</span></div>';
+  for(var i=0;i<pa.length;i++){
+    var c = clasePA(pa[i].sis, pa[i].dia);
+    h += '<div class="item"><div class="name"><b>'+pa[i].sis+'/'+pa[i].dia+'</b><span>'+
+         new Date(pa[i].fecha+"T12:00:00").toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"short"})+
+         (pa[i].pulso?' · '+pa[i].pulso+' ppm':'')+'</span></div>'+
+         '<div class="row" style="gap:8px"><span class="tag '+(c.c==="ok"?"":c.c)+'">'+c.t.replace("Hipertensión ","HTA ")+'</span>'+
+         '<button class="btn ghost sm" data-act="borrar-presion" data-i="'+DB.presion.indexOf(pa[i])+'" aria-label="Borrar">×</button></div></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+function vHistMedidas(){
+  var h = '<div class="top">'+
+    '<button class="btn ghost sm" data-act="cuerpo-ir" data-v="inicio">‹ Cuerpo</button>'+
+    '<div style="text-align:center"><h1>Medidas</h1></div><span style="width:72px"></span></div>';
+  var hist = DB.medidas.slice().sort(function(a,b){ return a.fecha<b.fecha?1:-1; });
+  if(!hist.length) return h + '<p class="empty">Todavía no hay registros.</p>';
+
+  h += '<div class="card"><div class="hd"><h2>Todos los registros</h2><span class="sub">'+hist.length+'</span></div>';
+  for(var i=0;i<hist.length;i++){
+    var r = hist[i];
+    var det = [r.grasa ? r.grasa+' % grasa' : ''].concat(PERIM.map(function(o){
+      return r[o[0]] ? o[1].toLowerCase()+' '+r[o[0]] : ''; })).filter(function(z){ return z; }).join(' · ');
+    h += '<div class="item" style="align-items:flex-start"><div class="name" style="white-space:normal">'+
+         '<b>'+new Date(r.fecha+"T12:00:00").toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"short"})+'</b>'+
+         '<span style="white-space:normal">'+(det || 'solo peso')+'</span></div>'+
+         '<div class="row" style="gap:8px">'+(r.kg?'<b>'+n1(r.kg)+' kg</b>':'')+
+         '<button class="btn ghost sm" data-act="borrar-medida" data-f="'+r.fecha+'" aria-label="Borrar">×</button></div></div>';
+  }
+  h += '</div>';
   return h;
 }
 
@@ -800,6 +1002,7 @@ var MAS = "inicio";
 function vMas(){
   if(MAS === "alimentos") return vAlimentos();
   if(MAS === "ayuda") return vAyuda();
+  if(MAS === "plantillas") return vPlantillas();
   if(MAS === "ajustes") return vAjustes();
 
   var h = '<div class="top"><h1>Más</h1></div>';
@@ -813,6 +1016,8 @@ function vMas(){
   h += '<div class="card">';
   h += '<button class="menu" data-act="mas-ir" data-v="alimentos"><span><b>Alimentos</b>'+
        '<i>Consulta la lista completa y agrega los tuyos · '+catalogo().length+' en total</i></span><em>›</em></button>';
+  h += '<button class="menu" data-act="mas-ir" data-v="plantillas"><span><b>Comidas tipo</b>'+
+       '<i>Desayunos y comidas que repites, en un toque · '+(DB.plantillas||[]).length+' guardadas</i></span><em>›</em></button>';
   h += '<button class="menu" data-act="mas-ir" data-v="ayuda"><span><b>Cómo usar Mi Peso</b>'+
        '<i>Qué va en cada pantalla y la rutina del día</i></span><em>›</em></button>';
   h += '<button class="menu" data-act="mas-ir" data-v="ajustes"><span><b>Metas, Apple Watch y respaldo</b>'+
@@ -837,8 +1042,13 @@ function vAlimentos(){
     '<div style="text-align:center"><h1>Alimentos</h1></div><span style="width:62px"></span></div>';
 
   h += '<div class="card"><button class="btn wide" data-act="nuevo-alimento">Agregar un alimento mío</button>'+
+       '<button class="btn ghost sm wide" style="margin-top:9px" data-act="importar-csv">Importar una lista (CSV)</button>'+
+       '<input type="file" id="csv" accept=".csv,.txt,text/csv" style="display:none">'+
+       '<p class="note" id="csvmsg" style="margin:9px 0 0"></p>'+
        '<p class="note" style="margin:10px 0 0">Lo que agregues aquí aparece al buscar en Hoy, con sus calorías y proteína. '+
-       'Úsalo para lo que comes seguido y no está en la lista: los platillos de tu casa, tu marca de yogur, tu licuado.</p></div>';
+       'Úsalo para lo que comes seguido y no está en la lista: los platillos de tu casa, tu marca de yogur, tu licuado.</p>'+
+       '<p class="note" style="margin:9px 0 0">El CSV necesita cuatro columnas en este orden: nombre, porción, calorías y proteína en gramos. '+
+       'Una línea por alimento, por ejemplo <b>Tamal verde,1 pza,280,8</b>. Sirve cualquier archivo que puedas abrir en Excel y guardar como CSV.</p></div>';
 
   h += '<div class="card"><input id="qa" placeholder="Buscar en la lista…" autocomplete="off"><div id="lista" style="margin-top:8px"></div></div>';
   return h;
@@ -874,6 +1084,29 @@ function listaAlimentos(){
   caja.innerHTML = h;
 }
 
+/* ---------------- vista: Comidas tipo ---------------- */
+function vPlantillas(){
+  var h = '<div class="top">'+
+    '<button class="btn ghost sm" data-act="mas-ir" data-v="inicio">‹ Más</button>'+
+    '<div style="text-align:center"><h1>Comidas tipo</h1></div><span style="width:62px"></span></div>';
+  var pl = DB.plantillas || [];
+  if(!pl.length){
+    return h + '<p class="empty">Todavía no tienes ninguna.<br><br>Para crear una: captura una comida completa en Hoy como lo haces siempre, y al final toca <b>Guardar como comida tipo</b>. A partir de ahí la repites con un solo toque.</p>';
+  }
+  h += '<div class="card">';
+  for(var i=0;i<pl.length;i++){
+    var k = 0, pr = 0;
+    for(var j=0;j<pl[i].items.length;j++){ k += pl[i].items[j].kcal; pr += (pl[i].items[j].prot || 0); }
+    h += '<div class="item" style="align-items:flex-start"><div class="name" style="white-space:normal">'+
+         '<b>'+esc(pl[i].nombre)+'</b><span style="white-space:normal">'+esc(pl[i].comida)+' · '+k+' kcal · '+Math.round(pr)+' g proteína<br>'+
+         esc(pl[i].items.map(function(x){ return x.nombre; }).join(", "))+'</span></div>'+
+         '<button class="btn ghost sm" data-act="borrar-plantilla" data-i="'+i+'" aria-label="Borrar">×</button></div>';
+  }
+  h += '</div>';
+  h += '<p class="note" style="padding:0 4px">Aparecen como botones dentro de su comida en la pantalla Hoy. Al tocar uno se agregan todos sus alimentos de golpe, y puedes quitar lo que ese día no comiste.</p>';
+  return h;
+}
+
 /* ---------------- vista: Cómo usar ---------------- */
 function vAyuda(){
   var m = metas();
@@ -888,14 +1121,17 @@ function vAyuda(){
   h += '<p>El número grande son las calorías que te quedan del día. Debajo, la barra de colores reparte lo consumido por comida y la barra naranja va llenando la proteína, que es la meta que más cuesta: '+m.metaProt+' g.</p>';
   h += '<p>Tienes tres formas de registrar y puedes cambiarlas cuando quieras. <b>Rápido</b> es un toque por comida y estima por rangos; sirve para los días sin tiempo. <b>Normal</b> busca el alimento y eliges porciones. <b>Detallado</b> pide gramos y valores por cada 100 g.</p>';
   h += '<p>Las flechas de arriba te mueven a días anteriores, por si se te pasó anotar algo de ayer.</p>';
+  h += '<p><b>Comidas tipo.</b> Si desayunas casi siempre lo mismo, captúralo una vez y toca <b>Guardar como comida tipo</b> al pie de esa comida. Desde entonces aparece como un botón dentro del desayuno y lo repites con un toque.</p>';
 
   h += '<h3>Rutina · lo que entrenas</h3>';
   h += '<p>Abre en la sesión que toca según el día de la semana. Vas palomeando ejercicios conforme los haces y al final marcas la sesión completa. La fila de cuadros muestra la semana: lleno es sesión hecha, punteado es día de descanso.</p>';
 
   h += '<h3>Cuerpo · peso, medidas y presión</h3>';
+  h += '<p>La <b>Revisión de 3 semanas</b> compara lo que registraste contra lo que de verdad hizo tu peso. Si las dos cosas no cuadran, te dice cuántas calorías diarias se están quedando sin anotar, que es la causa casi siempre.</p>';
   h += '<p>Arriba hay tres botones de registro. <b>Peso</b>, diario en ayunas. <b>Medidas</b>, los domingos. <b>Presión</b>, tres veces por semana; el botón se marca en naranja mientras no completes las tres.</p>';
   h += '<p>Más abajo están las gráficas y el promedio de siete días, que es la cifra que de verdad dice si avanzas. El peso de un día suelto brinca uno o dos kilos por agua y sal; el promedio semanal no.</p>';
 
+  h += '<p>En la lista de ejercicios, el botón redondo con el signo de interrogación abre la explicación de cómo se hace cada uno.</p>';
   h += '<h3>Más · todo lo demás</h3>';
   h += '<p>Aquí cambias el tamaño del texto, consultas y amplías la lista de alimentos, editas tus metas, importas los datos del Apple Watch y haces el respaldo.</p>';
 
@@ -1078,6 +1314,18 @@ function hojaPeso(){
   setTimeout(function(){ var e = document.getElementById("mk"); if(e) e.focus(); }, 60);
 }
 
+function hojaPlantilla(com){
+  var l = listaDia(FECHA).filter(function(x){ return x.comida === com; });
+  var k = 0; for(var i=0;i<l.length;i++) k += l[i].kcal;
+  hoja("Guardar comida tipo",
+    '<p class="note" style="margin:-4px 0 12px">Guarda '+l.length+' alimento'+(l.length===1?'':'s')+' ('+k+' kcal) como una comida que puedas repetir con un toque.</p>'+
+    '<div class="field"><label class="lbl" for="pn">Nombre</label>'+
+    '<input id="pn" placeholder="Mi desayuno de siempre"></div>'+
+    '<input type="hidden" id="pc" value="'+esc(com)+'">'+
+    '<button class="btn wide" data-act="confirmar-plantilla">Guardar</button>');
+  setTimeout(function(){ var e = document.getElementById("pn"); if(e) e.focus(); }, 60);
+}
+
 var MI_IDX = -1;
 function hojaMiAlimento(i){
   MI_IDX = i;
@@ -1228,6 +1476,28 @@ document.addEventListener("click", function(ev){
     document.documentElement.setAttribute("data-escala", DB.escala);
     render(); return;
   }
+  if(act === "guardar-plantilla"){ hojaPlantilla(el.getAttribute("data-c")); return; }
+  if(act === "confirmar-plantilla"){
+    var pn = document.getElementById("pn").value.trim();
+    var pc = document.getElementById("pc").value;
+    if(!pn) return;
+    DB.plantillas.push({nombre:pn, comida:pc, items:listaDia(FECHA).filter(function(x){ return x.comida === pc; })
+      .map(function(x){ return {nombre:x.nombre, porcion:x.porcion, kcal:x.kcal, prot:x.prot||0}; })});
+    save(); cerrar(); render(); return;
+  }
+  if(act === "usar-plantilla"){
+    var pl = DB.plantillas[parseInt(el.getAttribute("data-p"),10)];
+    if(!pl) return;
+    var nuevos = pl.items.map(function(x, k){
+      return {id:String(Date.now())+k, comida:pl.comida, nombre:x.nombre, porcion:x.porcion, kcal:x.kcal, prot:x.prot};
+    });
+    DB.comidas[FECHA] = listaDia(FECHA).concat(nuevos);
+    save(); render(); return;
+  }
+  if(act === "borrar-plantilla"){
+    DB.plantillas.splice(parseInt(el.getAttribute("data-i"),10), 1);
+    save(); render(); return;
+  }
   if(act === "nuevo-alimento"){ hojaMiAlimento(-1); return; }
   if(act === "editar-alimento"){ hojaMiAlimento(parseInt(el.getAttribute("data-i"),10)); return; }
   if(act === "borrar-alimento"){
@@ -1315,6 +1585,21 @@ document.addEventListener("click", function(ev){
   }
 
   if(act === "medida-ver"){ MED = el.getAttribute("data-v"); render(); return; }
+  if(act === "calibrar"){
+    var g = parseInt(el.getAttribute("data-g"),10);
+    DB.perfil.tdee = g;
+    DB.perfil.metaKcal = Math.max(1900, Math.round((g - 590)/10)*10);
+    save(); render(); return;
+  }
+  if(act === "cuerpo-ir"){ CU = el.getAttribute("data-v"); window.scrollTo(0,0); render(); return; }
+  if(act === "borrar-presion"){
+    DB.presion.splice(parseInt(el.getAttribute("data-i"),10), 1);
+    save(); render(); return;
+  }
+  if(act === "como"){
+    var ci = parseInt(el.getAttribute("data-i"),10);
+    EJ = (EJ === ci) ? null : ci; render(); return;
+  }
   if(act === "sheet"){
     var s = el.getAttribute("data-s");
     if(s === "peso") hojaPeso();
@@ -1388,6 +1673,7 @@ document.addEventListener("click", function(ev){
     return;
   }
   if(act === "restaurar-archivo"){ document.getElementById("json").click(); return; }
+  if(act === "importar-csv"){ document.getElementById("csv").click(); return; }
   if(act === "respaldo"){
     var txt = JSON.stringify(DB);
     var out = document.getElementById("resp");
@@ -1417,6 +1703,33 @@ document.addEventListener("click", function(ev){
 document.addEventListener("change", function(ev){
   if(!ev.target || !ev.target.files || !ev.target.files[0]) return;
   if(ev.target.id === "xml"){ importar(ev.target.files[0]); ev.target.value = ""; return; }
+  if(ev.target.id === "csv"){
+    var fc = ev.target.files[0]; ev.target.value = "";
+    fc.text().then(function(txt){
+      var lineas = txt.split(/\r?\n/), nuevos = 0, malas = 0;
+      for(var i=0;i<lineas.length;i++){
+        var L = lineas[i].trim(); if(!L) continue;
+        var col = L.split(L.indexOf(";") > -1 && L.indexOf(",") === -1 ? ";" : ",");
+        if(col.length < 3){ malas++; continue; }
+        var nom = col[0].replace(/^"|"$/g,"").trim();
+        var por = col[1].replace(/^"|"$/g,"").trim() || "1 porción";
+        var kc  = parseFloat(String(col[2]).replace(",","."));
+        var pr  = col.length > 3 ? parseFloat(String(col[3]).replace(",",".")) : 0;
+        if(!nom || isNaN(kc)){ malas++; continue; }
+        DB.misAlimentos.push([nom, por, Math.round(kc), n1(isNaN(pr) ? 0 : pr)]);
+        nuevos++;
+      }
+      save(); render();
+      var o = document.getElementById("csvmsg");
+      if(o) o.innerHTML = nuevos
+        ? '<span style="color:var(--accent)">'+nuevos+' alimentos agregados'+(malas?' · '+malas+(malas===1?' línea':' líneas')+' sin leer':'')+'.</span>'
+        : '<span style="color:var(--crit)">No pude leer ninguna línea. Revisa que el orden sea nombre, porción, calorías, proteína.</span>';
+    }).catch(function(){
+      var o = document.getElementById("csvmsg");
+      if(o) o.innerHTML = '<span style="color:var(--crit)">No pude abrir ese archivo.</span>';
+    });
+    return;
+  }
   if(ev.target.id === "json"){
     var f = ev.target.files[0]; ev.target.value = "";
     f.text().then(function(txt){
