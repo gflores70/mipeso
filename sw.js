@@ -1,8 +1,8 @@
 /* Mi Peso — service worker.
-   Red primero para el HTML (así siempre ves la última versión si hay señal),
+   Red primero para el HTML, saltándose la caché del navegador (así siempre ves la última versión si hay señal),
    caché primero para iconos y manifiesto. Sin internet, abre desde la caché. */
 
-const CACHE = "mipeso-v7";
+const CACHE = "mipeso-v8";
 const BASE = new URL("./", self.location).pathname;
 const ARCHIVOS = [BASE, BASE + "index.html", BASE + "manifest.json",
                   BASE + "icon-192.png", BASE + "icon-512.png", BASE + "icon-maskable.png"];
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (ev) => {
   // El documento: red primero, caché como respaldo.
   if (req.mode === "navigate" || req.destination === "document") {
     ev.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copia = res.clone();
           caches.open(CACHE).then((c) => c.put(BASE + "index.html", copia)).catch(() => {});

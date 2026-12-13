@@ -1918,8 +1918,17 @@ idbGet(function(txt){
 /* Funciona sin internet una vez instalada. Donde no haya service workers
    (por ejemplo dentro de claude.ai), simplemente no se registra. */
 if("serviceWorker" in navigator && window.isSecureContext){
+  /* Si al abrir llega una versión nueva, recarga una sola vez para mostrarla de inmediato. */
+  var habiaSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(!habiaSW) return;
+    try { if(sessionStorage.getItem("mipeso_recargado")) return; sessionStorage.setItem("mipeso_recargado","1"); } catch(e){}
+    location.reload();
+  });
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
+    navigator.serviceWorker.register("sw.js", {updateViaCache:"none"})
+      .then(function(r){ try { r.update(); } catch(e){} })
+      .catch(function(){});
   });
 }
 </script>
