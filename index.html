@@ -109,6 +109,12 @@ input::placeholder{color:var(--muted);opacity:.75}
 .item .name{min-width:0;flex:1}
 .item .name b{font-weight:600;font-size:.98rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .name span{font-size:.85rem;color:var(--muted)}
+.fila{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.fila:last-child{border-bottom:none}
+.fila .item{flex:1;min-width:0;border-bottom:none;text-align:left}
+.mas1{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:1.3rem;line-height:1;font-weight:600;color:var(--accent)}
+.ok{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:9px 0 2px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.9rem}
+.sec{font-size:.86rem;font-weight:600;color:var(--muted);margin:16px 0 2px}
 
 .tabs{
   position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
@@ -376,7 +382,7 @@ var CAT = [
 ["Proteína en polvo","1 scoop",120,24],["Avena con proteína","1 tazón",330,30],
 ["Nueces de la India","30 g",160,5],["Semillas de girasol","30 g",165,5],["Chía","1 cda",60,2],
 ["Crema de cacahuate","1 cda",95,4],["Hummus","2 cdas",70,2],
-["Pera","1 pza",100,0.6],["Durazno","1 pza",60,1],["Ciruela","1 pza",30,0.5],
+["Durazno","1 pza",60,1],["Ciruela","1 pza",30,0.5],
 ["Guayaba","1 pza",37,0.6],["Mandarina","1 pza",47,0.7],["Kiwi","1 pza",42,0.8],
 ["Melón","1 taza",54,1.3],["Piña","1 taza",82,0.9],["Tuna","1 pza",42,0.8],
 ["Zarzamoras","1 taza",62,2],["Arándanos","1 taza",84,1],
@@ -393,6 +399,57 @@ var CAT = [
 ];
 
 function catalogo(){ return CAT.concat(DB.misAlimentos || []); }
+
+/* Búsqueda sin acentos y por palabras: "platano", "pollo asado" o "cafe leche" encuentran lo que deben. */
+function norm(s){
+  s = String(s == null ? "" : s).toLowerCase();
+  try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch(e){}
+  return s;
+}
+function coincide(nombre, q){
+  var n = norm(nombre), ps = norm(q).split(/\s+/);
+  for(var i=0;i<ps.length;i++){
+    var w = ps[i];
+    if(w.length > 3) w = w.replace(/s$/, "").replace(/[ao]$/, "");   /* asado = asada, huevos = huevo */
+    if(w && n.indexOf(w) < 0) return false;
+  }
+  return true;
+}
+
+/* Lo que más registras en una comida (últimos 60 días), con la porción de la última vez. */
+function frecuentes(com){
+  var desde = mas(hoy(), -60), cuenta = {}, orden = [];
+  var fechas = Object.keys(DB.comidas || {}).filter(function(f){ return f >= desde; }).sort().reverse();
+  for(var i=0;i<fechas.length;i++){
+    var l = DB.comidas[fechas[i]] || [];
+    for(var j=0;j<l.length;j++){
+      var x = l[j];
+      if(x.comida !== com || x.porcion === "estimado") continue;
+      var k = x.nombre + "|" + x.porcion;
+      if(!cuenta[k]){ cuenta[k] = {n:0, it:x}; orden.push(k); }
+      cuenta[k].n++;
+    }
+  }
+  orden.sort(function(a,b){ return cuenta[b].n - cuenta[a].n || orden.indexOf(a) - orden.indexOf(b); });
+  return orden.slice(0,8).map(function(k){ var it = cuenta[k].it;
+    return {nombre:it.nombre, porcion:it.porcion, kcal:it.kcal, prot:it.prot||0, n:cuenta[k].n}; });
+}
+
+/* El día más reciente, antes de la fecha que ves, en que registraste esa comida. */
+function ultimaVez(com){
+  var fechas = Object.keys(DB.comidas || {}).filter(function(f){ return f < FECHA; }).sort().reverse();
+  for(var i=0;i<fechas.length && i<60;i++){
+    var l = (DB.comidas[fechas[i]] || []).filter(function(x){ return x.comida === com; });
+    if(l.length) return {fecha:fechas[i], items:l};
+  }
+  return null;
+}
+function cuandoCorto(f){
+  var d = Math.round((new Date(FECHA+"T12:00:00") - new Date(f+"T12:00:00")) / 864e5);
+  if(d === 1) return "de ayer";
+  if(d < 7) return "del " + new Date(f+"T12:00:00").toLocaleDateString("es-MX",{weekday:"long"});
+  return "del " + corto(f);
+}
 
 var COMIDAS = ["Desayuno","Comida","Cena","Colación"];
 var COLOR = {Desayuno:"var(--accent)",Comida:"#2E8C74",Cena:"#5BA893",Colación:"var(--warn)"};
@@ -667,6 +724,12 @@ function vHoy(){
     }
 
     var plts = (DB.plantillas||[]).filter(function(x){ return x.comida === com; });
+    var uv = items.length ? null : ultimaVez(com);
+    if(uv){
+      var ku = 0; for(var u=0;u<uv.items.length;u++) ku += uv.items[u].kcal;
+      h += '<button class="btn sm" style="margin:2px 0 10px" data-act="repetir" data-c="'+com+'" data-f="'+uv.fecha+'">'+
+           'Repetir '+com.toLowerCase()+' '+cuandoCorto(uv.fecha)+' · '+ku+' kcal</button>';
+    }
     if(plts.length){
       h += '<div class="pills" style="margin-top:'+(items.length?'10px':'2px')+'">';
       for(var t2=0;t2<plts.length;t2++){
@@ -1058,11 +1121,11 @@ function listaAlimentos(){
   var caja = document.getElementById("lista");
   if(!caja) return;
   var e = document.getElementById("qa");
-  var q = ((e && e.value) || "").trim().toLowerCase();
+  var q = ((e && e.value) || "").trim();
   var mios = DB.misAlimentos || [];
   var h = "";
 
-  var m2 = q ? mios.filter(function(a){ return a[0].toLowerCase().indexOf(q) >= 0; }) : mios;
+  var m2 = q ? mios.filter(function(a){ return coincide(a[0], q); }) : mios;
   if(m2.length){
     h += '<div class="hd" style="margin:4px 0 2px"><h2>Mis alimentos</h2></div>';
     for(var i=0;i<m2.length;i++){
@@ -1074,7 +1137,7 @@ function listaAlimentos(){
     }
   }
 
-  var base = q ? CAT.filter(function(a){ return a[0].toLowerCase().indexOf(q) >= 0; }) : CAT;
+  var base = q ? CAT.filter(function(a){ return coincide(a[0], q); }) : CAT;
   h += '<div class="hd" style="margin:16px 0 2px"><h2>Lista de la app</h2><span class="sub">'+base.length+'</span></div>';
   for(var j=0;j<base.length;j++){
     h += '<div class="item"><div class="name"><b>'+esc(base[j][0])+'</b><span>'+esc(base[j][1])+' · '+base[j][3]+' g proteína</span></div>'+
@@ -1239,40 +1302,99 @@ function hoja(titulo, cuerpo){
 
 var SEL = null, COM = "Comida";
 
-function hojaAlimento(com){
+function hojaAlimento(com, lista, aviso){
   COM = com; SEL = null;
-  if(DB.modo === "detallado"){
+  if(DB.modo === "detallado" && !lista){
     hoja("Agregar a "+com.toLowerCase(),
       '<div class="field"><label class="lbl" for="dn">Alimento</label><input id="dn" placeholder="Pechuga a la plancha"></div>'+
       '<div class="grid2"><div class="field"><label class="lbl" for="dg">Cantidad (g)</label><input id="dg" type="number" inputmode="decimal" placeholder="150"></div>'+
       '<div class="field"><label class="lbl" for="dk">kcal por 100 g</label><input id="dk" type="number" inputmode="decimal" placeholder="165"></div></div>'+
       '<div class="field"><label class="lbl" for="dp">Proteína por 100 g</label><input id="dp" type="number" inputmode="decimal" placeholder="31"></div>'+
-      '<button class="btn wide" data-act="guardar-detallado">Agregar</button>');
+      '<button class="btn wide" data-act="guardar-detallado">Agregar</button>'+
+      '<button class="btn ghost sm wide" style="margin-top:9px" data-act="buscar-lista">Mejor buscar en la lista de alimentos</button>');
     setTimeout(function(){ var e=document.getElementById("dn"); if(e) e.focus(); },60);
     return;
   }
   hoja("Agregar a "+com.toLowerCase(),
-    '<input id="q" placeholder="Buscar: taco, pollo, café…" autocomplete="off">'+
-    '<div id="res" style="margin-top:9px"></div>');
+    '<input id="q" placeholder="Buscar: huevo, cafe, pollo asado…" autocomplete="off">'+
+    '<div id="ok"></div>'+
+    '<div id="res" style="margin-top:4px"></div>');
   var q = document.getElementById("q");
   q.addEventListener("input", resultados);
   resultados();
-  setTimeout(function(){ q.focus(); },60);
+  if(aviso) avisoAgregado(aviso);
+  else setTimeout(function(){ q.focus(); },60);
+}
+
+/* Confirmación dentro de la hoja, para seguir agregando sin volver a abrirla. */
+function avisoAgregado(nombre){
+  var caja = document.getElementById("ok");
+  if(!caja) return;
+  var l = listaDia(FECHA).filter(function(x){ return x.comida === COM; });
+  var k = 0; for(var i=0;i<l.length;i++) k += l[i].kcal;
+  caja.innerHTML = '<div class="ok"><span>✓ <b>'+esc(nombre)+'</b><br><span class="sub">'+COM+': '+l.length+' alimento'+
+    (l.length===1?'':'s')+' · '+k+' kcal</span></span><button class="btn sm" data-act="cerrar">Listo</button></div>';
+}
+
+var FREC = [];
+function filaCat(a, idx){
+  return '<div class="fila"><button class="item" data-act="elegir" data-i="'+idx+'">'+
+    '<span class="name"><b>'+esc(a[0])+'</b><span>'+esc(a[1])+' · '+a[3]+' g proteína</span></span>'+
+    '<span class="sub">'+a[2]+' kcal</span></button>'+
+    '<button class="mas1" data-act="mas1" data-i="'+idx+'" aria-label="Agregar una porción de '+esc(a[0])+'">+</button></div>';
 }
 function resultados(){
-  var q = (document.getElementById("q").value || "").trim().toLowerCase();
-  var todos = catalogo();
-  var r = (q ? todos.filter(function(a){ return a[0].toLowerCase().indexOf(q) >= 0; }) : todos).slice(0,45);
-  var h = "";
-  for(var i=0;i<r.length;i++){
-    var idx = todos.indexOf(r[i]);
-    h += '<button class="item" style="width:100%;text-align:left" data-act="elegir" data-i="'+idx+'">'+
-         '<span class="name"><b>'+esc(r[i][0])+'</b><span>'+esc(r[i][1])+' · '+r[i][3]+' g proteína</span></span>'+
-         '<span class="sub">'+r[i][2]+' kcal</span></button>';
+  var qe = document.getElementById("q");
+  var q = ((qe && qe.value) || "").trim();
+  var todos = catalogo(), h = "", i;
+  FREC = frecuentes(COM);
+
+  if(!q){
+    var plts = (DB.plantillas||[]).filter(function(x){ return x.comida === COM; });
+    var uv = listaDia(FECHA).some(function(x){ return x.comida === COM; }) ? null : ultimaVez(COM);
+    if(plts.length || uv){
+      h += '<div class="sec">De un toque</div><div class="pills" style="flex-wrap:wrap;margin-top:6px">';
+      for(i=0;i<plts.length;i++){
+        var kt = 0; for(var t=0;t<plts[i].items.length;t++) kt += plts[i].items[t].kcal;
+        h += '<button class="pill" data-act="usar-plantilla" data-p="'+DB.plantillas.indexOf(plts[i])+'">'+esc(plts[i].nombre)+' · '+kt+'</button>';
+      }
+      if(uv){
+        var ku = 0; for(i=0;i<uv.items.length;i++) ku += uv.items[i].kcal;
+        h += '<button class="pill" data-act="repetir" data-c="'+COM+'" data-f="'+uv.fecha+'">Repetir el '+cuandoCorto(uv.fecha)+' · '+ku+'</button>';
+      }
+      h += '</div>';
+    }
+    if(FREC.length){
+      h += '<div class="sec">Lo que más usas en '+COM.toLowerCase()+' · el + lo agrega igual que la última vez</div>';
+      for(i=0;i<FREC.length;i++){
+        var f = FREC[i];
+        h += '<div class="fila"><div class="item"><span class="name"><b>'+esc(f.nombre)+'</b><span>'+
+             esc(f.porcion || "1 porción")+(f.prot?' · '+n1(f.prot)+' g proteína':'')+'</span></span>'+
+             '<span class="sub">'+f.kcal+' kcal</span></div>'+
+             '<button class="mas1" data-act="mas-frec" data-k="'+i+'" aria-label="Agregar '+esc(f.nombre)+'">+</button></div>';
+      }
+    }
+    var orden = todos.map(function(a, k){ return k; }).sort(function(a,b){
+      return norm(todos[a][0]) < norm(todos[b][0]) ? -1 : norm(todos[a][0]) > norm(todos[b][0]) ? 1 : 0; });
+    h += '<div class="sec">Todos los alimentos, de la A a la Z · '+orden.length+'</div>';
+    for(i=0;i<orden.length;i++) h += filaCat(todos[orden[i]], orden[i]);
+    document.getElementById("res").innerHTML = h;
+    return;
   }
+
+  var nq = norm(q), usados = {};
+  for(i=0;i<FREC.length;i++) usados[FREC[i].nombre] = true;
+  var r = [];
+  for(i=0;i<todos.length;i++) if(coincide(todos[i][0], q)) r.push(i);
+  function peso(k){
+    var n = norm(todos[k][0]);
+    return (usados[todos[k][0]] ? 0 : 2) + (n.indexOf(nq) === 0 ? 0 : 1);
+  }
+  r.sort(function(a,b){ return peso(a) - peso(b) || (norm(todos[a][0]) < norm(todos[b][0]) ? -1 : 1); });
+  for(i=0;i<r.length;i++) h += filaCat(todos[r[i]], r[i]);
   if(!r.length){
     h = '<p class="note" style="margin:12px 0 10px">No está en la lista. Anótalo a mano:</p>'+
-        '<div class="field"><input id="ln" placeholder="Nombre" value="'+esc(document.getElementById("q").value)+'"></div>'+
+        '<div class="field"><input id="ln" placeholder="Nombre" value="'+esc(q)+'"></div>'+
         '<div class="grid2"><div class="field"><input id="lk" type="number" inputmode="numeric" placeholder="Calorías"></div>'+
         '<div class="field"><input id="lp" type="number" inputmode="decimal" placeholder="Proteína g"></div></div>'+
         '<label class="row" style="gap:9px;margin-bottom:12px;font-size:.9rem">'+
@@ -1455,10 +1577,11 @@ function importar(file){
 }
 
 /* ---------------- acciones ---------------- */
-function agregarItem(it){
+function agregarItem(it, seguir){
   it.id = String(Date.now()) + String(Math.random()).slice(2,7);
   DB.comidas[FECHA] = listaDia(FECHA).concat([it]);
-  save(); cerrar(); render();
+  save(); render();
+  if(seguir) hojaAlimento(it.comida, true, it.nombre); else cerrar();
 }
 
 document.addEventListener("click", function(ev){
@@ -1492,7 +1615,30 @@ document.addEventListener("click", function(ev){
       return {id:String(Date.now())+k, comida:pl.comida, nombre:x.nombre, porcion:x.porcion, kcal:x.kcal, prot:x.prot};
     });
     DB.comidas[FECHA] = listaDia(FECHA).concat(nuevos);
-    save(); render(); return;
+    save(); cerrar(); render(); return;
+  }
+  if(act === "repetir"){
+    var rc = el.getAttribute("data-c"), rf = el.getAttribute("data-f");
+    var orig = (DB.comidas[rf] || []).filter(function(x){ return x.comida === rc; });
+    if(!orig.length) return;
+    var copia = orig.map(function(x, k){
+      return {id:String(Date.now())+k, comida:rc, nombre:x.nombre, porcion:x.porcion, kcal:x.kcal, prot:x.prot||0};
+    });
+    DB.comidas[FECHA] = listaDia(FECHA).concat(copia);
+    save(); cerrar(); render(); return;
+  }
+  if(act === "buscar-lista"){ hojaAlimento(COM, true); return; }
+  if(act === "mas1"){
+    var a1 = catalogo()[parseInt(el.getAttribute("data-i"),10)];
+    if(!a1) return;
+    agregarItem({comida:COM, nombre:a1[0], porcion:a1[1], kcal:a1[2], prot:a1[3]}, true);
+    return;
+  }
+  if(act === "mas-frec"){
+    var fr = FREC[parseInt(el.getAttribute("data-k"),10)];
+    if(!fr) return;
+    agregarItem({comida:COM, nombre:fr.nombre, porcion:fr.porcion, kcal:fr.kcal, prot:fr.prot}, true);
+    return;
   }
   if(act === "borrar-plantilla"){
     DB.plantillas.splice(parseInt(el.getAttribute("data-i"),10), 1);
@@ -1527,7 +1673,7 @@ document.addEventListener("click", function(ev){
   }
   if(act === "agregar"){ hojaAlimento(el.getAttribute("data-c")); return; }
   if(act === "elegir"){ hojaPorciones(parseInt(el.getAttribute("data-i"),10)); return; }
-  if(act === "atras"){ hojaAlimento(COM); return; }
+  if(act === "atras"){ hojaAlimento(COM, true); return; }
   if(act === "porcion"){
     var v = el.getAttribute("data-v");
     document.getElementById("por").value = v;
@@ -1539,7 +1685,7 @@ document.addEventListener("click", function(ev){
   if(act === "guardar-porcion"){
     var n = parseFloat(document.getElementById("por").value) || 1;
     agregarItem({comida:COM, nombre:SEL[0], porcion:(n===1?"":n+" × ")+SEL[1],
-      kcal:Math.round(SEL[2]*n), prot:n1(SEL[3]*n)});
+      kcal:Math.round(SEL[2]*n), prot:n1(SEL[3]*n)}, true);
     return;
   }
   if(act === "guardar-libre"){
@@ -1551,7 +1697,7 @@ document.addEventListener("click", function(ev){
     if(guardar && guardar.checked){
       DB.misAlimentos.push([nom, "1 porción", Math.round(kc), n1(pr)]);
     }
-    agregarItem({comida:COM, nombre:nom, porcion:"porción libre", kcal:Math.round(kc), prot:pr});
+    agregarItem({comida:COM, nombre:nom, porcion:"porción libre", kcal:Math.round(kc), prot:pr}, true);
     return;
   }
   if(act === "guardar-detallado"){
